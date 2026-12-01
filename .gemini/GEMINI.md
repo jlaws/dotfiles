@@ -40,9 +40,6 @@
 - Commit messages: freeform imperative mood, <72 char subject, no period. Prefer small, atomic commits.
 - Always verify changes with `git diff` before committing.
 - Never force push to main/master. Branch naming: `type/short-description` (e.g., `fix/login-timeout`).
-- Completed work ends in a PR, opened without being asked. When a plan's unit of work passes its gates, open the PR and stop there: for a multi-PR plan that is every PR boundary, not just the last.
-- Push follow-up fixes to the already-open PR/branch; do not open a second PR unless asked. A commit that never leaves your machine is not on the PR. Report the PR URL when you finish work on one, then wait for review before starting the next work item.
-- After a squash or rebase, diff against the pre-squash tree and confirm the branch before force-pushing.
 
 ## Shell Commands
 
