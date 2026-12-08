@@ -126,6 +126,10 @@ AGENT_REMOVALS = [
     ".gemini/settings.json",
     ".gemini/commands",
     ".gemini/agents",
+    # Skills deleted from the repo; skill directories sync without pruning.
+    ".claude/skills/project-scaffolding",
+    ".agents/skills/project-scaffolding",
+    ".gemini/antigravity-cli/skills/project-scaffolding",
     # Codex slash prompts retired in favor of the shared command skills.
     ".codex/prompts/j-arch.md",
     ".codex/prompts/j-audit.md",

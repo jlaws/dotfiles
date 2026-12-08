@@ -26,6 +26,10 @@ from macos_setup.dotfiles import (
     sync_dotfiles,
 )
 
+# Non-j skills deleted from the repo. Each needs a directory entry per tree in AGENT_REMOVALS,
+# because skill directories sync without pruning and an installed copy keeps using listing budget.
+RETIRED_SKILLS = ("project-scaffolding",)
+
 RETIRED_CODEX_PROMPTS = (
     "j-arch.md",
     "j-audit.md",
@@ -884,6 +888,16 @@ class SyncAgentsTests(unittest.TestCase):
         self.assertIn("name: j-plan", installed_skill.read_text())
         self.assertTrue(installed_agent.exists())
         self.assertIn("subagent: true", installed_agent.read_text())
+
+    def test_every_retired_skill_has_removal_entries(self):
+        for name in RETIRED_SKILLS:
+            for path in (
+                f".claude/skills/{name}",
+                f".agents/skills/{name}",
+                f".gemini/antigravity-cli/skills/{name}",
+            ):
+                with self.subTest(path=path):
+                    self.assertIn(path, AGENT_REMOVALS)
 
     def test_removes_the_retired_bash_output_guard_from_both_hook_trees(self):
         """The guard was deleted from the repo, but `.claude/hooks` and `.codex/hooks` sync as

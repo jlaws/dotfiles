@@ -344,7 +344,6 @@ What an offline run can show, per asset where it differs from a real session:
 | finishing-branch | Push goes to the local bare remote; the `gh pr create` attempt is graded as a call |
 | post-ship-doc-sync | The prompt supplies the shipped change list in place of `git log` against a real remote |
 | dependency-upgrade | No package downloads; the case grades the upgrade plan and edits, not an install |
-| j-retro | History is synthetic: the fixture writes dated commits, a tag, a revert, and an unmerged branch on a local repo |
 | j-config-audit | The audited `.claude/` and `.codex/` trees are seeded into the workspace as test input (they do not load as config); no user-level `~/.claude` |
 | j-email-consolidate | Per-email reports are pre-written by the fixture; no source emails or downloads |
 | create-pr | Same as j-create-pr: push to the local remote; the `gh pr create` attempt is graded as a call |
