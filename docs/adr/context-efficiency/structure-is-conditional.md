@@ -2,7 +2,7 @@
 status: accepted
 topic: context-efficiency
 created: 2026-09-12
-updated: 2026-09-13
+updated: 2026-12-08
 ---
 # Structure preference is conditional on what the question asks for
 
@@ -77,7 +77,7 @@ above. We adopt the mechanism, not the magnitude, and the ledger entries say so.
 
 Reverse if a measurement on this repo's own transcripts shows headed structure is not costing
 tokens here — the corpus access for that already exists in
-`.claude/skills/skill-audit/scripts/adoption.py`.
+`.claude/scripts/adoption.py` (run by `/j-kb-audit adoption`).
 
 ## Related
 - [Code ladder versus the completeness principle](../workflow/code-ladder-vs-completeness.md)

@@ -1,6 +1,6 @@
 """Reachability and integrity checks for the .claude knowledge base.
 
-These wrap the audit script that `skill-audit` runs, so there is one implementation of each
+These wrap the audit script that `/j-kb-audit` runs, so there is one implementation of each
 check rather than a test and a script that can drift. Three failures motivated them:
 
   * every nested reference was linked as `references/<child>.md` when the real path is
@@ -19,7 +19,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-AUDIT = REPO / ".claude" / "skills" / "skill-audit" / "scripts" / "audit.py"
+AUDIT = REPO / ".claude" / "scripts" / "audit.py"
 
 
 def load_audit():

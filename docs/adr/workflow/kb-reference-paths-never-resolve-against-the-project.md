@@ -2,7 +2,7 @@
 status: accepted
 topic: workflow
 created: 2026-11-25
-updated: 2026-11-26
+updated: 2026-12-08
 ---
 # KB reference paths never resolve against the project
 
@@ -55,9 +55,9 @@ Each (tree, kind) cites references in one form:
 No asset in any tree cites a reference by a path that resolves against the working directory.
 Codex commands use the canonical shared `$cmd-j-*` skills. Deprecated `.codex/prompts/` copies are
 no longer shipped; the prompt observations below describe the earlier measurement only.
-Two exemptions keep the relative form on purpose: `config-security-audit` (it names project-scope
-surfaces to audit) and the `skill-audit` copies in `.agents` and `.gemini` (they describe the
-repo layout). `tests/test_agent_config.py` lists them by exact path.
+One exemption keeps the relative form on purpose: the `j-kb-audit` command in all three trees (its
+security mode names project-scope surfaces to audit, and its KB mode describes the repo layout).
+`tests/test_agent_config.py` lists the three copies by exact path.
 
 Override of the literal rule (2026-11-25), made by the agent executing the plan, not by the repo
 owner: the rule above gave Antigravity agents `tilde`, because the one session that did not read

@@ -25,7 +25,7 @@ make check    # ruff format --check + ruff check + ty (via .venv); healthy run e
 make fix      # auto-fix + format
 make test     # stdlib unittest suite (python -m unittest); healthy run ends "Ran <count> tests in <secs>s" then "OK"
 make verify   # check + test -- the full gate (make test alone already fails on audit WARN findings); ends like make test
-python3 .claude/skills/skill-audit/scripts/audit.py .   # repo copy; ends "Findings:   0 fail  |  0 warn"
+python3 .claude/scripts/audit.py .   # repo copy; ends "Findings:   0 fail  |  0 warn"
 ```
 
 ### KB evals (see `evals/README.md`)
@@ -46,7 +46,7 @@ python3 -m evals.kbeval summarize # free: check results and write evals/baseline
 ### What setup.sh does:
 Steps run in privilege order: every per-user change first (archive saved), then per-user rustup (no admin needed; runs even when Homebrew is skipped), then Homebrew (needs an admin-group account; skipped with a warning otherwise), then one `sudo` prompt for system-wide settings. Cancelling the prompt keeps the per-user changes; uninstall follows the same order.
 
-1. **Syncs dotfiles and agent configurations** to `~` (root dotfiles, `.vim/` runtime, and agent skills/commands/agents replaced; machine-specific agent configuration files merged with repo keys; installed `.md`/`.toml` agent files get `~/.agents/references/`, `~/.claude/references/`, and `~/.gemini/antigravity-cli/skills/` expanded to absolute paths), archiving replaced or merged originals first. Deprecated Codex prompt copies and repo-owned Claude/Codex logging hooks are removed without deleting unrelated local prompts/hooks or historical logs
+1. **Syncs dotfiles and agent configurations** to `~` (root dotfiles, `.vim/` runtime, and agent skills/commands/agents/scripts replaced; machine-specific agent configuration files merged with repo keys; installed `.md`/`.toml` agent files get `~/.agents/references/`, `~/.claude/references/`, and `~/.gemini/antigravity-cli/skills/` expanded to absolute paths), archiving replaced or merged originals first. Deprecated Codex prompt copies and repo-owned Claude/Codex logging hooks are removed without deleting unrelated local prompts/hooks or historical logs
 2. **Installs tooling**: first per-user rustup (its own installer when rustup is missing, found on PATH or in `~/.cargo/bin`; then the `rust-analyzer` component; no admin needed, runs even when Homebrew is skipped), then Homebrew packages (Lean is not installed; the Claude Code, Codex, and Antigravity CLIs are not installed): coreutils, moreutils, findutils, fd, wget, just, vim, grep, jq, openssh, git, gh, autojump, mermaid-cli, poppler, agent-browser, uv, node, rg, mole, trivy, semgrep, trufflehog, pyright, go, gopls, lua-language-server; then symlinks `gsha256sum` to `sha256sum`, downloads the Chrome binary `agent-browser` drives, installs `typescript-language-server` and `typescript` via npm, and finishes with `brew cleanup`
 3. **Configures macOS**: ~200 `defaults` settings for Finder, Dock, Safari, security, etc., snapshotting each domain first; user/host-scope settings and `~/Library` apply with the per-user steps, `sudo`-scope settings and system items (`pmset`, `nvram`, firewall, `/Volumes`) after the `sudo` prompt
 
@@ -75,6 +75,7 @@ dotfiles/
 ├── .claude/           # Claude Code (self-contained)
 │   ├── CLAUDE.md, settings.json
 │   ├── agents/, commands/, skills/, references/
+│   ├── scripts/       # KB audit scripts (audit, adoption, memory), run by /j-kb-audit
 ├── .codex/            # Codex config + native agents/rules
 │   ├── AGENTS.md, config.toml
 │   ├── agents/, rules/
@@ -113,7 +114,7 @@ dotfiles/
 - macOS settings live in the `SETTINGS` registry in `macos_setup/macos_defaults.py` (one dict per setting: scope, domain, key, type, value); this single list drives both apply and revert
 - `macos_setup` is stdlib-only (no runtime pip deps) so it runs on a fresh Mac; keep the subprocess boundary behind the `Runner` seam for testability
 - Follow TDD for `macos_setup` changes; add/adjust `tests/` and keep `make test` + `make check` green
-- Agent configuration merges (`.claude/settings.json`, `.codex/config.toml`, `.gemini/antigravity-cli/settings.json`) run during `sync_agents`; they must remain Python 3.9 stdlib-only with zero runtime pip dependencies. Skills and commands are overwritten in place. Sync prunes `j-*` entries the repo no longer ships from the trees in `AGENT_ORPHAN_GLOBS` (with `.agents/skills/cmd-j-*`), beside the `AGENT_REMOVAL_GLOBS` patterns. `j-` and `cmd-j-` names are reserved for repo-shipped commands; a symlinked entry is kept with a warning, and a root the repo ships nothing in is not pruned; any other renamed or deleted asset needs an `AGENT_REMOVALS` entry in `macos_setup/dotfiles.py`.
+- Agent configuration merges (`.claude/settings.json`, `.codex/config.toml`, `.gemini/antigravity-cli/settings.json`) run during `sync_agents`; they must remain Python 3.9 stdlib-only with zero runtime pip dependencies. Skills, commands, and scripts are overwritten in place. Sync prunes `j-*` entries the repo no longer ships from the trees in `AGENT_ORPHAN_GLOBS` (with `.agents/skills/cmd-j-*`), beside the `AGENT_REMOVAL_GLOBS` patterns. `j-` and `cmd-j-` names are reserved for repo-shipped commands; a symlinked entry is kept with a warning, and a root the repo ships nothing in is not pruned; any other renamed or deleted asset needs an `AGENT_REMOVALS` entry in `macos_setup/dotfiles.py`.
 - Agent skills follow the [agentskills.io](https://agentskills.io/specification) spec (SKILL.md with YAML frontmatter)
 - Codex commands use the canonical `.agents/skills/cmd-j-*` skills. Deprecated `.codex/prompts/j-*` copies are removed on sync. Codex role files omit model and effort; `.codex/config.toml` owns session and default delegate choices, and task dispatch supplies overrides. V2 permits six concurrent spawned threads; depth three remains prose guidance
 - `.claude/` is written for the Claude 5 generation, `.agents/skills/` is tailored for Codex (GPT-6.2), and `.gemini/` is tailored for Google Antigravity (Gemini 4), while `.agents/references/` remains the shared Codex/Antigravity reference tree. Asset sets (and supporting files across `.agents/skills/` and `.gemini/antigravity-cli/skills/`) are kept in parity, enforced by `tests/test_agent_config.py`. Declare any single-tree asset in that file's exception lists

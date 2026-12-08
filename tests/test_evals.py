@@ -338,6 +338,82 @@ class StageTests(TempRepoCase):
         original = (self.repo / ".claude/commands/j-demo.md").read_text()
         self.assertIn("~/.claude/references/cat/ref.md", original)
 
+    def put_script(self, text="print('audit')\n"):
+        path = self.repo / ".claude/scripts/audit.py"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        (path.parent / "__pycache__").mkdir(exist_ok=True)
+        (path.parent / "__pycache__" / "audit.pyc").write_bytes(b"x")
+
+    def run_seed(self, case: Path) -> Path:
+        work = self.tmp / f"work-{case.parent.parent.name}-{case.name}"
+        work.mkdir()
+        home = self.tmp / "home"
+        home.mkdir(exist_ok=True)
+        env = {"PATH": os.environ["PATH"], "HOME": str(home), "TMPDIR": str(self.tmp)}
+        result = subprocess.run(
+            ["bash", str(case / "seed.sh")],
+            cwd=work,
+            env=env,
+            capture_output=True,
+            text=True,
+            stdin=subprocess.DEVNULL,
+            timeout=60,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return work
+
+    def test_staged_assets_cite_workspace_scripts(self):
+        self.put_script()
+        cited = {
+            ".claude/skills/demo-skill/SKILL.md": "python3 ~/.claude/scripts/audit.py .",
+            ".claude/commands/j-demo.md": "python3 ~/.claude/scripts/audit.py .",
+            ".claude/agents/demo-agent.md": "python3 ~/.claude/scripts/audit.py .",
+        }
+        for rel, citation in cited.items():
+            path = self.repo / rel
+            path.write_text(path.read_text() + f"\nRun `{citation}` first.\n")
+        plugin = self.stage()
+        for rel in cited:
+            staged = (plugin / Path(rel).relative_to(".claude")).read_text()
+            with self.subTest(asset=rel):
+                self.assertIn("Run `python3 ./.kb-scripts/audit.py .` first.", staged)
+                self.assertNotIn("~/.claude/scripts/", staged)
+        for staged in plugin.rglob("*.md"):
+            self.assertNotIn("~/.claude/scripts/", staged.read_text(), str(staged))
+        original = (self.repo / ".claude/commands/j-demo.md").read_text()
+        self.assertIn("~/.claude/scripts/audit.py", original)
+
+    def test_stage_tolerates_a_missing_scripts_directory(self):
+        plugin = self.stage()
+        seed = (plugin / "evals-effects" / "j-demo--effect-cache" / "seed.sh").read_text()
+        self.assertNotIn(".kb-scripts", seed)
+        self.assertFalse((plugin / "_kb" / "scripts").exists())
+
+    def test_seed_copies_scripts_into_the_workspace(self):
+        self.put_script()
+        plugin = self.stage()
+        work = self.run_seed(plugin / "evals-effects" / "j-demo--effect-cache")
+        self.assertEqual((work / ".kb-scripts" / "audit.py").read_text(), "print('audit')\n")
+        self.assertFalse((work / ".kb-scripts" / "__pycache__").exists())
+        self.assertIn(".kb-scripts", (work / ".git" / "info" / "exclude").read_text())
+
+    def test_vanilla_seed_carries_no_scripts(self):
+        self.put_script()
+        plugin = self.stage("vanilla")
+        seed = (plugin / "evals-effects" / "j-demo--effect-cache" / "seed.sh").read_text()
+        self.assertNotIn("kb-scripts", seed)
+        self.assertFalse((plugin / "_kb" / "scripts").exists())
+        work = self.run_seed(plugin / "evals-effects" / "j-demo--effect-cache")
+        self.assertFalse((work / ".kb-scripts").exists())
+
+    def test_kb_digest_changes_when_a_script_changes(self):
+        self.put_script()
+        before = kstage.source_digest(self.repo, "kb", frozenset())
+        self.put_script("print('changed')\n")
+        after = kstage.source_digest(self.repo, "kb", frozenset())
+        self.assertNotEqual(before, after)
+
     def test_add_dirs_mode_refuses_assets_that_cite_the_workspace_copy(self):
         self.set_harness(refsMode="add_dirs")
         path = self.repo / ".claude/commands/j-demo.md"
@@ -345,6 +421,24 @@ class StageTests(TempRepoCase):
         with self.assertRaises(kstage.StageError) as caught:
             self.stage()
         self.assertIn("j-demo.md", str(caught.exception))
+
+    def test_add_dirs_mode_refuses_assets_that_cite_installed_scripts(self):
+        self.put_script()
+        self.set_harness(refsMode="add_dirs")
+        path = self.repo / ".claude/commands/j-demo.md"
+        path.write_text(path.read_text() + "\nRun `python3 ~/.claude/scripts/audit.py .`.\n")
+        with self.assertRaises(kstage.StageError) as caught:
+            self.stage()
+        self.assertIn("j-demo.md cites installed references or scripts", str(caught.exception))
+
+    def test_stage_refuses_a_script_citation_without_a_scripts_directory(self):
+        path = self.repo / ".claude/commands/j-demo.md"
+        path.write_text(path.read_text() + "\nRun `python3 ~/.claude/scripts/audit.py .`.\n")
+        with self.assertRaises(kstage.StageError) as caught:
+            self.stage()
+        message = str(caught.exception)
+        self.assertIn("j-demo.md", message)
+        self.assertIn("~/.claude/scripts/", message)
 
     def test_stage_fails_when_an_installed_prefix_survives_localizing(self):
         path = self.repo / ".claude/commands/j-demo.md"
@@ -4655,6 +4749,17 @@ class AffectedTests(TempRepoCase):
         plan = self.plan(("M", ".claude/skills/demo-skill/scripts/run.py"))
         self.assertEqual(plan.names, ["demo-skill", "j-names", "loader"])
         self.assertFalse(plan.everything)
+
+    def test_a_scripts_edit_maps_to_j_kb_audit(self):
+        self.put(".claude/commands/j-kb-audit.md", "---\nname: j-kb-audit\n---\n\nAudit.\n")
+        plan = self.plan(("M", ".claude/scripts/audit.py"))
+        self.assertEqual(plan.names, ["j-kb-audit"])
+        self.assertFalse(plan.everything)
+
+    def test_a_scripts_edit_without_j_kb_audit_is_unmapped(self):
+        plan = self.plan(("M", ".claude/scripts/audit.py"))
+        self.assertEqual(plan.names, [])
+        self.assertEqual(plan.notes, ["UNMAPPED .claude/scripts/audit.py: no eval case names it"])
 
     def test_command_edit_maps_to_command_and_its_workflow_cases(self):
         plan = self.plan(("M", ".claude/commands/j-demo.md"))

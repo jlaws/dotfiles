@@ -3,6 +3,7 @@ name: j-email-analysis
 description: "Process AI research newsletter emails (TLDR AI, The Batch, Import AI, etc.): extract links, categorize, download paper PDFs, and produce a structured summary. Use when processing research newsletters. Do NOT use for non-research emails (handle manually instead)."
 argument-hint: "<email-body-file>"
 effort: medium
+disable-model-invocation: true
 ---
 
 Process the AI research newsletter email at: $ARGUMENTS

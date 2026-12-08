@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-SCRIPT = REPO / ".claude" / "skills" / "skill-audit" / "scripts" / "memory.py"
+SCRIPT = REPO / ".claude" / "scripts" / "memory.py"
 
 
 def _label(path: Path) -> str:
