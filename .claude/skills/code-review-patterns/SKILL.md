@@ -202,7 +202,6 @@ Load these skills, or read these references, if the review scope requires them:
 - `language-testing-patterns`: if assessing test coverage or test quality
 - `test-driven-development`: if evaluating test design or TDD compliance
 - `verification-before-completion`: verdict grammar, evidence hierarchy, read-only reviewer contract
-- `pr-comment-resolution`: if responding to reviewer feedback on your own PR
 - `${CLAUDE_SKILL_DIR}/../../references/languages/`: read the file matching the primary language in the diff
 - `documentation-validation`: if the diff changes public surface or documented behavior and docs may be stale
 

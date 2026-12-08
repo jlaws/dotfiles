@@ -39,7 +39,7 @@ from evals.kbeval.results import (
 REPO = Path(__file__).resolve().parents[2]
 RESULTS = state_root() / "results"
 OPUS, SONNET = "claude-opus-5-5", "claude-sonnet-5-5"
-CONSULT = ("j-arch", "j-cloud", "j-devops", "j-docs", "j-frontend", "j-lang", "j-data")
+CONSULT = ("j-cloud", "j-devops", "j-docs", "j-frontend", "j-lang", "j-data")
 SKIP = {
     "j-data--effect-orders-schema": {"no-serial"},
     "j-explain--effect-calc-package-explainer": {"self-contained"},
@@ -123,9 +123,7 @@ class Checker:
 
     def html_lead(self, data: Dict[str, Cases]) -> None:
         """Check latency-readout `html`, and report runs with the lead before the TOC."""
-        self.ratio(
-            "html-lead", "html-report-authoring", data, "--effect-latency-readout", "html", 5 / 6
-        )
+        self.ratio("html-lead", "j-explain", data, "--effect-latency-readout", "html", 5 / 6)
         lead = total = 0
         for cases in data.values():
             for run in runs(find_case(cases, "--effect-latency-readout")):
@@ -136,9 +134,7 @@ class Checker:
                 nav = text.find("<nav")
                 at = text.find('class="lead"')
                 lead += at >= 0 and (nav < 0 or at < nav)
-        print(
-            f"REPORT html-lead html-report-authoring lead-before-nav {lead}/{total} runs with evidence"
-        )
+        print(f"REPORT html-lead j-explain lead-before-nav {lead}/{total} runs with evidence")
 
     def writing_plans(self, data: Dict[str, Cases]) -> None:
         """Check that every id-collision run that loaded the skill passes `risks-section`."""
@@ -201,9 +197,7 @@ def check(purpose: str, assets: List[str]) -> int:
         data = checker.batches(asset)
         if data is None:
             continue
-        if asset == "html-report-authoring":
-            checker.html_lead(data)
-        elif asset == "writing-plans":
+        if asset == "writing-plans":
             checker.writing_plans(data)
         elif asset == "research-analyst":
             checker.ratio(
@@ -211,6 +205,7 @@ def check(purpose: str, assets: List[str]) -> int:
             )
         elif asset == "j-explain":
             checker.j_explain(data)
+            checker.html_lead(data)
         elif asset == "architecture-specialist":
             checker.ratio("arch-design", asset, data, "--effect-retry-policy-adr", "design", 5 / 6)
         checker.no_regression(asset, data)

@@ -19,7 +19,7 @@ from evals.kbeval.stage import stage
 REPO = runner.REPO
 MODELS = ("claude-opus-5-5", "claude-sonnet-5-5")
 SMOKE_MODEL = "claude-sonnet-5-5"
-PILOT_ASSETS = ("design-first", "j-tdd", "j-arch", "j-plan", "test-driven-development")
+PILOT_ASSETS = ("design-first", "j-tdd", "j-system-design", "j-plan", "test-driven-development")
 KB_RUNS = 3
 VANILLA_SAMPLE = 5
 

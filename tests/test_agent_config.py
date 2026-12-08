@@ -140,8 +140,8 @@ ACTIVE_PLAN_CONSUMERS = (
 
 # A worktree carries no uncommitted changes and branches from a start point the agent did not pick,
 # so a review run in one silently reviews the wrong commit. Each statement below has one owner --
-# repeating it across surfaces is what `writing-skills` warns against -- and the owners are pinned so
-# the guidance cannot quietly disappear from a tree.
+# repeating it across surfaces is what `references/workflow/skill-authoring.md` warns against --
+# and the owners are pinned so the guidance cannot quietly disappear from a tree.
 
 # Owns "which workspace does a dispatched agent get".
 WORKSPACE_SELECTION_OWNERS = (
@@ -195,7 +195,7 @@ LADDER_SAFETY_INVARIANTS = (
 
 # Surfaces where a code decision actually gets made. A reference reachable only from another
 # reference is indexed but never reached, so these carry a pointer -- and only a pointer, since
-# writing-skills forbids restating one statement across surfaces.
+# references/workflow/skill-authoring.md forbids restating one statement across surfaces.
 LADDER_CONSUMERS = (
     REPO / ".claude" / "skills" / "code-quality" / "SKILL.md",
     REPO / ".agents" / "skills" / "code-quality" / "SKILL.md",
@@ -218,9 +218,9 @@ LADDER_RUNG_MARKERS = (
 # deleted when the decision is gone -- so each of these has to carry that branch rather than the
 # amend-or-supersede one it replaced. See docs/adr/workflow/adrs-are-living-documents.md.
 ADR_EDIT_IN_PLACE_CONSUMERS = (
-    REPO / ".claude" / "commands" / "j-arch.md",
-    REPO / ".agents" / "skills" / "cmd-j-arch" / "SKILL.md",
-    REPO / ".gemini" / "antigravity-cli" / "skills" / "j-arch" / "SKILL.md",
+    REPO / ".claude" / "commands" / "j-system-design.md",
+    REPO / ".agents" / "skills" / "cmd-j-system-design" / "SKILL.md",
+    REPO / ".gemini" / "antigravity-cli" / "skills" / "j-system-design" / "SKILL.md",
     REPO / ".claude" / "skills" / "post-ship-doc-sync" / "SKILL.md",
     REPO / ".agents" / "skills" / "post-ship-doc-sync" / "SKILL.md",
     REPO / ".gemini" / "antigravity-cli" / "skills" / "post-ship-doc-sync" / "SKILL.md",
@@ -311,9 +311,9 @@ GEMINI_SELECTED_MODELS = re.compile(
 # Every asset whose run ends on a pull request. Each reports the URL; `create-pr` additionally has
 # to look for an already-open PR the way `finishing-branch` does, instead of always creating one.
 PR_URL_SURFACES = (
-    REPO / ".claude" / "skills" / "pr-comment-resolution" / "SKILL.md",
-    REPO / ".agents" / "skills" / "pr-comment-resolution" / "SKILL.md",
-    REPO / ".gemini" / "antigravity-cli" / "skills" / "pr-comment-resolution" / "SKILL.md",
+    REPO / ".claude" / "commands" / "j-pr-fix.md",
+    REPO / ".agents" / "skills" / "cmd-j-pr-fix" / "SKILL.md",
+    REPO / ".gemini" / "antigravity-cli" / "skills" / "j-pr-fix" / "SKILL.md",
     REPO / ".claude" / "agents" / "create-pr.md",
     REPO / ".codex" / "agents" / "create-pr.toml",
     REPO / ".gemini" / "config" / "agents" / "create-pr.md",
@@ -622,7 +622,6 @@ def description(path: Path) -> str:
 # Consult commands list their agent's reference index beside optional delegation
 # (docs/adr/workflow/consult-commands-offer-references-and-delegation.md).
 CONSULT_AGENTS = {
-    "j-arch": ("architecture-specialist",),
     "j-cloud": ("cloud-architect",),
     "j-devops": ("devops-engineer",),
     "j-docs": ("documentation-writer",),
@@ -824,7 +823,10 @@ class AgentConfigArchitectureTests(unittest.TestCase):
                 self.assertTrue(value.startswith("Use when"))
 
     def test_claude_skill_descriptions_are_one_quoted_line_of_200_chars(self):
-        """Owner: .claude/skills/writing-skills/SKILL.md (Description = triggering conditions only)."""
+        """Owner: .claude/references/workflow/skill-authoring.md.
+
+        Section: Description = triggering conditions only.
+        """
         checked = 0
         for path in sorted((REPO / ".claude" / "skills").glob("*/SKILL.md")):
             line = next(
@@ -841,7 +843,10 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         self.assertGreater(checked, 0, "no Claude skills checked; the check is vacuous")
 
     def test_shared_skill_frontmatter_is_name_and_description_only(self):
-        """Shared skills carry only name and description (owner: .agents/skills/writing-skills/SKILL.md)."""
+        """Shared skills carry only name and description.
+
+        Owner: .agents/references/workflow/skill-authoring.md.
+        """
         checked = 0
         for root in SHARED_SKILL_ROOTS:
             for path in sorted(root.glob("*/SKILL.md")):
@@ -1858,8 +1863,11 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         self.assertEqual(commands, [])
 
     def test_kb_assets_carry_no_source_credit(self):
-        """Credit lives in REFERENCES.md, one line per source (owner: writing-skills, Claims and
-        evidence). Tracked `.md` and `.toml` files under the four trees only."""
+        """Credit lives in REFERENCES.md, one line per source.
+
+        Owner: references/workflow/skill-authoring.md, Claims and evidence. Tracked `.md` and
+        `.toml` files under the four trees only.
+        """
         tracked = tracked_tree_files()
         scanned = 0
         credits = []
@@ -2731,7 +2739,7 @@ class AgentConfigArchitectureTests(unittest.TestCase):
 
     def test_gemini_skill_descriptions_are_one_quoted_line(self):
         """Antigravity skills carry a single-line quoted description (<= 1,024 chars) without
-        Codex's 64-character budget (owner: .gemini/antigravity-cli/skills/writing-skills/SKILL.md)."""
+        Codex's 64-character budget (owner: .agents/references/workflow/skill-authoring.md)."""
         checked = 0
         for path in sorted((REPO / ".gemini" / "antigravity-cli" / "skills").glob("*/SKILL.md")):
             line = next(
@@ -2979,7 +2987,11 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         self._assert_all_contain(frontend("premium-design-aesthetics.md"), "**The brief wins.**")
         self._assert_all_contain(frontend("web-animation-patterns.md"), "fewer and gentler")
         self._assert_all_contain(
-            tuple(root / "html-report-authoring" / "SKILL.md" for root in SKILL_TREE_ROOTS),
+            (
+                REPO / ".claude" / "commands" / "j-explain.md",
+                REPO / ".agents" / "skills" / "cmd-j-explain" / "SKILL.md",
+                REPO / ".gemini" / "antigravity-cli" / "skills" / "j-explain" / "SKILL.md",
+            ),
             "aria-labelledby",
         )
 

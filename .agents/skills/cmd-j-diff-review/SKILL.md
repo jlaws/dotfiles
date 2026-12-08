@@ -133,7 +133,7 @@ Read the code a finding touches before deciding. Reaching rung 3 without having 
 
 This step is the one exception to the read-only reviewer contract in `verification-before-completion` and `code-review-patterns`. That contract binds every dispatched agent absolutely, and it binds you for Steps 1-5; rung 1 is the hand-off to the fixing actor, performed by you only after the report exists. Write the report first, then act: never edit before Step 5 is on the page.
 
-Scope guard: an unrelated fix stays in its own commit and licenses no refactor around it. If a fix turns out large and unrelated, revert the partial edit and take rung 2. Follow `pr-comment-resolution` for atomic commits and verify before push.
+Scope guard: an unrelated fix stays in its own commit and licenses no refactor around it. If a fix turns out large and unrelated, revert the partial edit and take rung 2. Make one commit per logical fix group and verify before pushing.
 
 ## Step 7: Land the Fixes
 

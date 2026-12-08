@@ -52,7 +52,7 @@ Where a harness supports invocation gating (such as Claude `paths` / `disable-mo
 
 Commands route; skills hold the logic. A command gathers context, then invokes a skill or delegates to an agent. When a command starts explaining *how* to do the thing, that content belongs in a skill; otherwise it is duplicated wherever else the skill applies.
 
-Skill authoring conventions (frontmatter, descriptions, structure, testing) live in `writing-skills`.
+Skill authoring conventions (frontmatter, descriptions, structure, testing) live in `~/.agents/references/workflow/skill-authoring.md`.
 
 ## Hooks
 

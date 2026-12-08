@@ -13,7 +13,7 @@ The first word picks the mode; the rest scopes it. No argument runs `kb`, then `
 - `kb`: Knowledge base audit across shared workflows (`.agents/`) and tool-native agent trees
   (`.claude/`, `.codex/`, `.gemini/`). An asset type (`skills`, `commands`, `agents`, `references`,
   `config`) audits only that type; a name or path (e.g., `skills/writing-plans`,
-  `agents/code-reviewer`, `commands/j-arch`) audits only matching assets.
+  `agents/code-reviewer`, `commands/j-system-design`) audits only matching assets.
 - `security`: Configuration security, scoped by `secrets`, `permissions`, `injection`, or a path.
 - `claudemd`: CLAUDE.md review of `global`, `local`, or the last N conversations; default both
   files against the last 20.
@@ -71,11 +71,11 @@ Rate the knowledge base across five qualitative axes and name the weakest (where
 #### High-Signal Defects to Flag
 
 - **Generic content**: sections a strong model already knows unprompted (textbook taxonomies, framework tours, restated SOLID/DRY definitions). Keep only version-gated facts, numbers with provenance, opinionated tie-breakers, and repo-specific gotchas.
-- **Rules where goals belong**: all-caps "Iron Laws", pre-refuted excuse tables, and "Red Flags: STOP" banners that prevent judgment on valid edge cases (`writing-skills`, The Four Shifts).
+- **Rules where goals belong**: all-caps "Iron Laws", pre-refuted excuse tables, and "Red Flags: STOP" banners that prevent judgment on valid edge cases (`~/.agents/references/workflow/skill-authoring`, The four shifts).
 - **Repetition across surfaces**: the same rule restated across `CLAUDE.md`/`AGENTS.md`/`GEMINI.md`, a command, and a skill instead of one owner plus pointers.
 - **Inlined skill bodies**: commands pasting methodology instead of loading the skill.
 - **Stale model or tool facts**: retiring model IDs, outdated effort flags, or tool names belonging to another harness (`WebFetch`/`Explore` in Gemini/Codex skills, legacy `@google/gemini-cli` tools in Antigravity).
-- **Unsourced numbers**: guessed percentages, multipliers, or week estimates stated without measurement provenance (`writing-skills`, Claims and Evidence).
+- **Unsourced numbers**: guessed percentages, multipliers, or week estimates stated without measurement provenance (`~/.agents/references/workflow/skill-authoring`, Claims and evidence).
 - **Orphans & registration**: references unreachable from any agent, command, or skill, or renamed/new assets missing from harness structure docs or `MEMORY.md` (when present).
 - **No measured effect**: Where the repository keeps evals, an asset that `make eval-headroom` lists as having no discriminating case once its cases are hardened is a trim candidate: remove one rule at a time, keep any rule whose removal makes a case fail, and restore a removed rule only when the failure it prevented recurs. Commands are exempt: a command encodes a process the owner chose, which a score against a bare model cannot measure (the tool lists them too; skip them by hand). The owner may also delete or fold the asset instead of trimming it.
 
@@ -165,7 +165,8 @@ Related: `~/.agents/references/security/security-analysis.md` (STRIDE + SAST for
 Load these before analyzing:
 - Load skill `analysis-output-patterns` for output structure rules
 - Load skill `code-agent-meta-patterns`: what belongs in CLAUDE.md, context budget rules, layering, and progressive disclosure
-- Load skill `writing-skills`: skill creation and testing methodology
+- Read `~/.agents/references/workflow/skill-authoring`: skill creation and testing methodology
+- Read `~/.agents/references/workflow/claude-md-testing`: testing CLAUDE.md variants
 - Read `~/.agents/references/workflow/context-efficiency`: context management patterns
 - Read `~/.agents/references/workflow/task-execution-checklists`: implementation and review checklists
 

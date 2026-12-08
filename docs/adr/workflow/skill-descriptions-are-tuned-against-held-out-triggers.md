@@ -2,7 +2,7 @@
 status: accepted
 topic: workflow
 created: 2026-11-23
-updated: 2026-11-24
+updated: 2026-12-08
 ---
 # Skill descriptions are tuned against held-out triggers
 
@@ -42,7 +42,7 @@ A gain of 4 of 12 runs separates a real change from run-to-run noise. With no re
 Binomial(12, p) draw gains 4 or more over the first in at most 7.6% of cases (one-sided, at p =
 0.5), and far less at the low base rates these skills start from. A separate author for the held-out
 cases keeps the tuner from fitting them. The effect check guards against a description that leads
-the model away from the body; `writing-skills` still bans a workflow summary in a description, and
+the model away from the body; `references/workflow/skill-authoring.md` still bans a workflow summary in a description, and
 review enforces it.
 
 ## Consequences
