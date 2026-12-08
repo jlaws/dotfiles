@@ -3,7 +3,7 @@ BIN := $(VENV)/bin
 PY_FILES := $(shell find . -name '*.py' -not -path './.venv/*' -not -path './.claude/references/*' -not -path './evals/fixtures/*')
 
 .PHONY: venv lint format format-check fix typecheck check test verify eval-stage eval-lint eval-pilot \
-	eval-smoke eval-baseline eval-spend eval-compare eval-headroom eval-affected
+	eval-smoke eval-baseline eval-compare eval-headroom eval-affected
 
 venv: $(VENV)/.installed
 
@@ -33,7 +33,8 @@ check: format-check lint typecheck
 
 verify: check test
 
-# KB evals (evals/README.md). Stage and lint are free; the targets below them bill an API key.
+# KB evals (evals/README.md). Stage and lint are free; pilot, smoke, and baseline bill an API key
+# and refuse to start without CAP=<usd>, that run's hard cap. Ask the owner for the amount each time.
 STAGE_ROOT := $(or $(TMPDIR),/tmp)
 
 eval-stage:
@@ -47,23 +48,24 @@ J ?= 8
 VANILLA_RUNS ?= 3
 VANILLA_MODELS ?= claude-opus-5-5 claude-sonnet-5-5
 EXCLUDE_TAGS ?=
+NEED_CAP = $(if $(CAP),,$(error CAP is required: ask the owner how much this run may spend, then pass CAP=<usd>))
 
 eval-pilot:
-	KBEVAL_ALLOW_PAID=1 python3 -m evals.kbeval pilot --jobs $(J)
+	$(NEED_CAP)
+	KBEVAL_ALLOW_PAID=1 python3 -m evals.kbeval pilot --jobs $(J) --cap-usd '$(CAP)'
 
 eval-smoke:
 	$(if $(ASSETS),,$(error ASSETS is required))
-	KBEVAL_ALLOW_PAID=1 python3 -m evals.kbeval smoke --assets $(ASSETS) --jobs $(J)
+	$(NEED_CAP)
+	KBEVAL_ALLOW_PAID=1 python3 -m evals.kbeval smoke --assets $(ASSETS) --jobs $(J) --cap-usd '$(CAP)'
 
 eval-baseline:
 	$(if $(MODEL),,$(error MODEL is required))
+	$(NEED_CAP)
 	KBEVAL_ALLOW_PAID=1 python3 -m evals.kbeval baseline --model $(MODEL) --jobs $(J) \
 		--vanilla-runs $(VANILLA_RUNS) --vanilla-models $(VANILLA_MODELS) \
-		$(if $(CAP),--cap-usd '$(CAP)') \
+		--cap-usd '$(CAP)' \
 		$(foreach tag,$(EXCLUDE_TAGS),--exclude-tag $(tag))
-
-eval-spend:
-	python3 -m evals.kbeval spend
 
 eval-compare:
 	$(if $(OLD),,$(error OLD is required))

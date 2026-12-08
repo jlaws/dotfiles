@@ -1,7 +1,8 @@
 """The paid run plans behind the make targets: pilot, smoke, and baseline.
 
-Each plan stages fresh plugins under the machine-local state directory, then calls `runner.run`
-per suite and staging, stopping at the first non-zero status.
+Each plan takes the owner's cap for the run (USD), stages fresh plugins under the machine-local
+state directory, then calls `runner.run` per suite and staging with one shared `runner.RunCap`,
+stopping at the first non-zero status or once the cap is spent.
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ import sys
 from pathlib import Path
 from typing import Iterable, List, Optional
 
-from evals.kbeval import ledger, runner
+from evals.kbeval import runner
 from evals.kbeval.cases import assets as repo_assets
 from evals.kbeval.stage import stage
 
@@ -19,14 +20,13 @@ REPO = runner.REPO
 MODELS = ("claude-opus-5-5", "claude-sonnet-5-5")
 SMOKE_MODEL = "claude-sonnet-5-5"
 PILOT_ASSETS = ("design-first", "j-tdd", "j-arch", "j-plan", "test-driven-development")
-PILOT_CAP_USD = 10.0
 KB_RUNS = 3
 VANILLA_SAMPLE = 5
 
 
 def state_root() -> Path:
-    """Return the machine-local state directory beside the ledger."""
-    return ledger.default_path().parent
+    """Return the machine-local state directory."""
+    return runner.state_root()
 
 
 def _stage(staging: str, exclude_tags: frozenset = frozenset()) -> Path:
@@ -34,66 +34,47 @@ def _stage(staging: str, exclude_tags: frozenset = frozenset()) -> Path:
     return stage(REPO, state_root() / "stage" / f"{staging}{suffix}", staging, exclude_tags)
 
 
-def _capped(purpose: str, cap_usd: float) -> float:
-    budget = runner.load_budget(REPO)
-    return cap_usd - ledger.spent(budget["period"], purpose=purpose)
+def announce_cap(purpose: str, cap: runner.RunCap) -> None:
+    """Print the run cap before the first step."""
+    print(f"{purpose}: run cap ${cap.usd:.2f}", file=sys.stderr)
 
 
-def _spent(purpose: str) -> float:
-    return ledger.spent(runner.load_budget(REPO)["period"], purpose=purpose)
-
-
-def announce_cap(purpose: str, cap_usd: float) -> None:
-    """Print the purpose cap, what it has spent, and what is left, before the first step."""
-    spent = _spent(purpose)
+def cap_spent(purpose: str, cap: runner.RunCap) -> bool:
+    """Return True (after saying so on stderr) when too little of the cap is left to start a step."""
+    if cap.left >= runner.MIN_CAP_USD:
+        return False
     print(
-        f"{purpose}: purpose cap ${cap_usd:.2f}, spent ${spent:.2f}, left ${max(cap_usd - spent, 0.0):.2f}",
+        f"{purpose}: run cap reached (cap ${cap.usd:.2f}, spent ${cap.spent:.2f}); no step started. "
+        "Rerun with a larger CAP to continue; finished batches are reused.",
         file=sys.stderr,
     )
+    return True
 
 
-def cap_left(purpose: str, cap_usd: float) -> Optional[float]:
-    """Return the purpose remainder, or None (after saying so on stderr) when the cap is spent."""
-    spent = _spent(purpose)
-    left = cap_usd - spent
-    if left < runner.MIN_CAP_USD:
-        print(
-            f"{purpose}: purpose cap reached (cap ${cap_usd:.2f}, spent ${spent:.2f}); "
-            "no step started. Raise the cap to continue.",
-            file=sys.stderr,
-        )
-        return None
-    return left
-
-
-def report_cap(purpose: str, cap_usd: float) -> None:
-    """Print the purpose spend against its cap after a step ran."""
-    spent = _spent(purpose)
-    line = f"{purpose}: spent ${spent:.2f} of cap ${cap_usd:.2f}"
-    if spent > cap_usd:
-        line += f" (over the cap by ${spent - cap_usd:.2f}: runs in flight finished past it)"
+def report_cap(purpose: str, cap: runner.RunCap) -> None:
+    """Print what the run spent against its cap."""
+    line = f"{purpose}: spent ${cap.spent:.2f} of run cap ${cap.usd:.2f}"
+    if cap.spent > cap.usd:
+        line += f" (over by ${cap.spent - cap.usd:.2f}: runs in flight finished past it)"
     print(line, file=sys.stderr)
 
 
-def _sequence(
-    steps: Iterable[tuple], cli: Optional[runner.Cli], cap_usd: Optional[float] = None
-) -> int:
-    first = True
-    for suite, staging, model, runs, purpose, assets, jobs, options in steps:
-        if cap_usd is not None:
-            if first:
-                announce_cap(purpose, cap_usd)
-                first = False
-            left = cap_left(purpose, cap_usd)
-            if left is None:
+def _sequence(steps: List[tuple], cli: Optional[runner.Cli], cap_usd: float) -> int:
+    """Run `steps` in order under one run cap of `cap_usd`; return the first non-zero status."""
+    cap = runner.RunCap(cap_usd)
+    purpose = steps[0][4] if steps else "run"
+    announce_cap(purpose, cap)
+    try:
+        for suite, staging, model, runs, purpose, assets, jobs, options in steps:
+            if cap_spent(purpose, cap):
                 return 2
-            options = {**options, "cap_limit": left}
-        status = runner.run(suite, staging, model, runs, purpose, assets, jobs, cli, **options)
-        if cap_usd is not None:
-            report_cap(purpose, cap_usd)
-        if status != 0:
-            return status
-    return 0
+            options = {**options, "cap": cap}
+            status = runner.run(suite, staging, model, runs, purpose, assets, jobs, cli, **options)
+            if status != 0:
+                return status
+        return 0
+    finally:
+        report_cap(purpose, cap)
 
 
 def _effect_cases(plugin: Path, assets: List[str]) -> List[str]:
@@ -107,23 +88,22 @@ def _effect_cases(plugin: Path, assets: List[str]) -> List[str]:
     )
 
 
-def pilot(jobs: int = 8, cli: Optional[runner.Cli] = None) -> int:
+def pilot(cap_usd: float, jobs: int = 8, cli: Optional[runner.Cli] = None) -> int:
     """Run the pilot cases once on both models: triggers on kb, effects on kb and vanilla."""
     cli = cli or runner.ClaudeCli()
     kb, vanilla = _stage("kb"), _stage("vanilla")
     assets = list(PILOT_ASSETS)
-    for model in MODELS:
+    options = {"state": state_root() / "results"}
+    steps = [
+        (suite, staging, model, 1, "pilot", assets, jobs, {**options, "plugin": plugin})
+        for model in MODELS
         for suite, staging, plugin in (
             ("triggers", "kb", kb),
             ("effects", "kb", kb),
             ("effects", "vanilla", vanilla),
-        ):
-            options = {"plugin": plugin, "state": state_root() / "results",
-                       "cap_limit": _capped("pilot", PILOT_CAP_USD)}  # fmt: skip
-            status = _sequence([(suite, staging, model, 1, "pilot", assets, jobs, options)], cli)
-            if status != 0:
-                return status
-    return 0
+        )
+    ]
+    return _sequence(steps, cli, cap_usd)
 
 
 def _branch() -> str:
@@ -138,42 +118,49 @@ def _branch() -> str:
     return result.stdout.strip() or "unknown"
 
 
-def smoke(assets: List[str], jobs: int = 8, cli: Optional[runner.Cli] = None) -> int:
+def smoke(
+    assets: List[str], cap_usd: float, jobs: int = 8, cli: Optional[runner.Cli] = None
+) -> int:
     """Run kb once per case on Sonnet for `assets`, then vanilla on their first effect cases."""
     cli = cli or runner.ClaudeCli()
-    budget = runner.load_budget(REPO)
     purpose = f"smoke-{_branch().replace('/', '-')}"
     kb, vanilla = _stage("kb"), _stage("vanilla")
     workflow_cases = [a for a in assets if a.startswith("wf--")]
     plain = [a for a in assets if not a.startswith("wf--")]
-    steps = [("triggers", plain), ("effects", plain), ("workflows", workflow_cases)]
-    for suite, chosen in steps:
-        if not chosen:
-            continue
-        options = {"plugin": kb, "state": state_root() / "results",
-                   "cap_limit": _capped(purpose, float(budget["smokeCapUsd"])), "keep_temp": True}  # fmt: skip
-        status = runner.run(suite, "kb", SMOKE_MODEL, 1, purpose, chosen, jobs, cli, **options)
-        if status != 0:
-            return status
-    for name in _effect_cases(vanilla, plain)[:VANILLA_SAMPLE]:
-        options = {"plugin": vanilla, "state": state_root() / "results",
-                   "cap_limit": _capped(purpose, float(budget["smokeCapUsd"])), "keep_temp": True}  # fmt: skip
-        status = runner.run(
-            "effects", "vanilla", SMOKE_MODEL, 1, purpose, [name], jobs, cli, **options
+    options = {"state": state_root() / "results", "keep_temp": True}
+    steps = [
+        (suite, "kb", SMOKE_MODEL, 1, purpose, chosen, jobs, {**options, "plugin": kb})
+        for suite, chosen in (
+            ("triggers", plain),
+            ("effects", plain),
+            ("workflows", workflow_cases),
         )
-        if status != 0:
-            return status
-    return 0
+        if chosen
+    ]
+    steps += [
+        (
+            "effects",
+            "vanilla",
+            SMOKE_MODEL,
+            1,
+            purpose,
+            [name],
+            jobs,
+            {**options, "plugin": vanilla},
+        )
+        for name in _effect_cases(vanilla, plain)[:VANILLA_SAMPLE]
+    ]
+    return _sequence(steps, cli, cap_usd)
 
 
 def baseline(
     model: str,
+    cap_usd: float,
     vanilla_runs: int = 3,
     vanilla_models: Iterable[str] = MODELS,
     exclude_tags: frozenset = frozenset(),
     jobs: int = 8,
     cli: Optional[runner.Cli] = None,
-    cap_usd: Optional[float] = None,
 ) -> int:
     """Run the full baseline for one model: kb at three runs per case, vanilla as configured."""
     cli = cli or runner.ClaudeCli()
@@ -201,11 +188,3 @@ def baseline(
             ("workflows", "vanilla", model, vanilla_runs, "baseline", [], jobs, {"plugin": vanilla, "state": state}),
         ]  # fmt: skip
     return _sequence(steps, cli, cap_usd)
-
-
-def spend(out: Optional[Path] = None) -> float:
-    """Snapshot the current period's ledger totals into evals/spend.json and return the total."""
-    budget = runner.load_budget(REPO)
-    target = out or REPO / "evals" / "spend.json"
-    ledger.snapshot(target, budget["period"])
-    return ledger.spent(budget["period"])
