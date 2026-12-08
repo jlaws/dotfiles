@@ -2882,6 +2882,32 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         )
         self._assert_all_contain(analysis, "do not search by title")
 
+    def _assert_flat_contains(self, paths, phrase):
+        for path in paths:
+            with self.subTest(path=str(path.relative_to(REPO)), phrase=phrase):
+                self.assertIn(phrase, _flat(path))
+
+    def test_permission_examples_use_no_dead_path_rules(self):
+        twins = tuple(
+            REPO / tree / "references" / "workflow" / "permission-management.md"
+            for tree in (".claude", ".agents")
+        )
+        for path in twins:
+            text = _flat(path)
+            for dead in ('"Write(', '"Grep(', '"Glob('):
+                with self.subTest(path=str(path.relative_to(REPO)), dead=dead):
+                    self.assertNotIn(dead, text)
+        for phrase in ("deny, then ask, then allow", "matches nothing"):
+            self._assert_flat_contains(twins, phrase)
+
+    def test_kb_harvest_rules_land_in_every_tree(self):
+        hooks = tuple(
+            REPO / tree / "references" / "workflow" / "hook-patterns.md"
+            for tree in (".claude", ".agents")
+        )
+        for phrase in ("stop_hook_active", "near-miss test", "Skips the permission prompt"):
+            self._assert_flat_contains(hooks, phrase)
+
     def test_ui_guidance_is_scoped_and_diagrams_accessible(self):
         def frontend(name):
             return tuple(

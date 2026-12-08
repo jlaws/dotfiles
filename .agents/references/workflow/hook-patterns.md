@@ -102,6 +102,7 @@ claiming a hook it cannot honor, and say which kind of evidence you have.
 | exit 0 + `systemMessage` | A warning shown to the user, not to the model; the command still runs |
 | exit 0 + plain stdout | Becomes model context only on `UserPromptSubmit`, `UserPromptExpansion`, `SessionStart`, and `PostModelSwitch` |
 | `permissionDecision: "deny"` + `permissionDecisionReason` | Blocks the call, reason shown to the model; a block message names the reason and the route to approval |
+| `permissionDecision: "allow"` | Skips the permission prompt for that call; a guard with nothing to object to stays silent instead |
 | exit 2 | Blocks the call regardless of JSON; this is why the blocking examples below `exit 2`, not `exit 1` |
 | `updatedInput` | Rewrites the tool input. Avoid: it puts a lossy layer between the agent and its evidence |
 
@@ -229,6 +230,11 @@ command's status, so the hook could never report a failure.
 `async: true` runs the suite in the background and delivers its output on the next turn. An async
 hook cannot block, and its output is lost if the session ends before the next turn.
 
+A synchronous `Stop` hook that exits 2 sends the agent back to work. Exit 0 when the input's
+`stop_hook_active` is `true`, or a failure the agent cannot fix loops without end. Also exit 0 when
+nothing changed in the working tree, so a turn that only answered a question does not pay for the
+check.
+
 ## Design Principles
 
 - **Fast**: Hooks should complete in <5s; slow hooks degrade the workflow
@@ -237,6 +243,7 @@ hook cannot block, and its output is lost if the session ends before the next tu
 - **Idempotent**: Hooks may fire multiple times; ensure safe re-runs
 - **Test manually first**: Run the hook command by hand before configuring
 - **Hooks enforce; prose advises**: skills and CLAUDE.md are advisory. A rule that must hold needs a hook, or a test or review check where no hook exists
+- **Match what runs, not what is mentioned**: a command guard parses the command into what executes, so a quoted example, heredoc body, comment, or commit message naming `rm -rf` is not a hit. Ship every deny rule with a near-miss test that must pass through: a guard tested only on hits drifts into blocking ordinary work.
 
 ## Troubleshooting
 

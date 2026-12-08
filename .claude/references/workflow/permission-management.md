@@ -13,7 +13,7 @@ project/.claude/settings.json        # Project (committed to repo)
 project/.claude/settings.local.json  # Local (gitignored, personal overrides)
 ```
 
-**Resolution rule:** deny > allow > default. If the same pattern appears in both allow and deny, deny wins.
+**Resolution rule (Claude Code):** rules are checked deny, then ask, then allow; the first match wins and specificity does not reorder them. An allow rule cannot carve an exception out of a broader deny or ask.
 
 ## Permission Syntax
 
@@ -21,6 +21,7 @@ project/.claude/settings.local.json  # Local (gitignored, personal overrides)
 {
   "permissions": {
     "allow": ["<Tool>(<pattern>)", ...],
+    "ask": ["<Tool>(<pattern>)", ...],
     "deny": ["<Tool>(<pattern>)", ...]
   }
 }
@@ -29,10 +30,12 @@ project/.claude/settings.local.json  # Local (gitignored, personal overrides)
 | Syntax | Meaning |
 |--------|---------|
 | `"Read"` | Allow/deny all Read calls |
-| `"Write(src/**)"` | Allow/deny Write to files under `src/` |
+| `"Edit(src/**)"` | Allow/deny edits and writes to files under `src/` |
 | `"Bash(npm run *)"` | Allow/deny Bash calls matching `npm run *` |
 | `"Edit(src/**/*.ts)"` | Allow/deny Edit for TypeScript files in `src/` |
 | `"Bash(git push --force*)"` | Deny force-push specifically |
+
+In Claude Code, path rules are checked only as `Read(path)` and `Edit(path)`. `Edit` covers the Write and notebook-edit tools. A rule written as `Write(path)`, `Grep(path)`, or `Glob(path)` is accepted but matches nothing, so a deny written that way protects nothing.
 
 ## Common Permission Sets
 
@@ -56,16 +59,17 @@ project/.claude/settings.local.json  # Local (gitignored, personal overrides)
       "Read",
       "Glob",
       "Grep",
-      "Write(src/**)",
       "Edit(src/**)",
       "Bash(npm run *)",
       "Bash(git *)"
     ],
     "deny": [
       "Bash(rm -rf *)",
-      "Write(.env*)",
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.production)",
       "Bash(git push --force*)",
-      "Write(dist/**)"
+      "Edit(dist/**)"
     ]
   }
 }
@@ -85,7 +89,9 @@ project/.claude/settings.local.json  # Local (gitignored, personal overrides)
     "deny": [
       "Bash(git push --force*)",
       "Bash(rm -rf /)",
-      "Write(.env*)"
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.production)"
     ]
   }
 }
@@ -96,7 +102,7 @@ project/.claude/settings.local.json  # Local (gitignored, personal overrides)
 | Practice | Why |
 |----------|-----|
 | Start minimal, expand as needed | Prevents accidental damage to files outside scope |
-| Always deny `.env*` writes | Secrets should never be written by Claude |
+| Deny reads of secret files, one rule per variant | A `Read` deny keeps the file tools, and the file commands the harness recognizes in a shell call (`cat`, `head`, `tail`, `sed`), from reading the secret, and also blocks edits and writes to that path. A script or a recursive search that opens the file itself is not covered. `.env*` would hide `.env.example` too, and no allow rule can bring it back |
 | Deny force push | Protects shared branch history |
 | Use `settings.local.json` for personal prefs | Keeps project settings clean for the team |
 | Deny `dist/`, `build/`, `node_modules/` writes | Generated directories shouldn't be hand-edited |
@@ -106,7 +112,7 @@ project/.claude/settings.local.json  # Local (gitignored, personal overrides)
 When Claude says "permission denied":
 
 1. Check which settings file has the relevant rule: `cat .claude/settings.json`
-2. Verify deny doesn't shadow your allow (deny always wins)
+2. Verify deny doesn't shadow your allow (a deny or ask rule shadows your allow)
 3. Check glob pattern matches the actual file path
 4. Look for enterprise-level overrides in managed settings
 
