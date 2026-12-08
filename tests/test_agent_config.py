@@ -3268,6 +3268,14 @@ class AgentConfigArchitectureTests(unittest.TestCase):
                     self.assertIn(needle, text)
             with self.subTest(path=path.relative_to(REPO), needle="--config auto count"):
                 self.assertEqual(text.count("--config auto"), 1)
+            lines = path.read_text(encoding="utf-8").splitlines()
+            for form in ("git", "filesystem"):
+                command_lines = [ln for ln in lines if ln.startswith(f"- `trufflehog {form} ")]
+                with self.subTest(path=path.relative_to(REPO), trufflehog=form):
+                    self.assertEqual(len(command_lines), 1)
+                    self.assertIn(
+                        "--no-verification --no-update --fail-on-scan-errors", command_lines[0]
+                    )
         command_needles = (
             "scanner-run-playbook",
             "security-reviewer",
@@ -3280,7 +3288,7 @@ class AgentConfigArchitectureTests(unittest.TestCase):
             for needle in command_needles:
                 with self.subTest(path=path.relative_to(REPO), needle=needle):
                     self.assertIn(needle, body)
-            for banned in ("codex-security", "strix", "nuclei"):
+            for banned in ("codex-security", "strix", "nuclei", "--config auto"):
                 with self.subTest(path=path.relative_to(REPO), banned=banned):
                     self.assertNotIn(banned, body)
 
