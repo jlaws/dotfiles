@@ -23,7 +23,7 @@ Apply `html-report-authoring`: one self-contained file, inline CSS/JS/SVG, no ex
 
 ## Phase 4: Write & verify render
 
-Write the file to `./<topic-slug>.html`, or to the output path the user gave. Verify the render: load the file in a headless browser at 1440 x 900 px and at 390 px wide, in light and dark, with the network blocked. Fail on any console error, page exception, or request. Save a screenshot of each and read every image; fix overlap, clipping, illegible contrast, an empty diagram, or page-level sideways scroll at 390 px before reporting. If no headless browser is available, say the render is unverified and give the open command. Confirm every planned section and interactive element is present. Report the file path.
+Write the file to `./<topic-slug>.html`, or to the output path the user gave. Verify the render: load the file in a headless browser at 1440 x 900 px and at 390 px wide, in light and dark, with the network blocked. Fail on any console error, page exception, or request beyond the file itself. Save a screenshot of each to a temp directory, not beside the deliverable, and read every image; fix overlap, clipping, illegible contrast, an empty diagram, or page-level sideways scroll at 390 px before reporting. If no headless browser is available, say the render is unverified and give the open command. Confirm every planned section and interactive element is present. Report the file path.
 
 ### Cross-References
 
