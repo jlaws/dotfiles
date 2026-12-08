@@ -27,11 +27,15 @@ The agent KB (`.agents/` skills and references shared by Codex and Gemini, plus 
 - **Claude Code docs, "Skills"** - https://code.claude.com/docs/en/skills - frontmatter semantics, whole-task wording, and skill-directory script paths in `writing-skills` and `skill-audit`; the `/skill-doctor` and `/claude-api prompt-audit` pointers in `skill-audit`.
 - **Claude Code docs, "Subagents"** - https://code.claude.com/docs/en/sub-agents - agent memory rules in `code-agent-meta-patterns`; fork and one-shot notes in `dispatching-parallel-agents`.
 - **Claude Code docs, "Test plugins with evals"** - https://code.claude.com/docs/en/plugin-evals - skill eval graders, process graders as indicators, the should-not-fire grader shape, and tooling notes in `writing-skills`; the staged-plugin harness in `evals/`.
-- **Claude Code docs, "Hooks"** - https://code.claude.com/docs/en/hooks - skill- and agent-scoped hook lifetime, trust rules, and `onFailure` in `references/workflow/hook-patterns.md`.
+- **Claude Code docs, "Hooks"** - https://code.claude.com/docs/en/hooks - skill- and agent-scoped hook lifetime, trust rules, and `onFailure` in `references/workflow/hook-patterns.md`; the `stop_hook_active` guard and the `allow` decision.
 - **Claude Code docs, "Manage Claude's memory"** - https://code.claude.com/docs/en/memory - the MEMORY.md load limit in skill-audit's memory check.
 - **OpenAI Codex docs, "Build skills"** - https://learn.chatgpt.com/docs/build-skills - `agents/openai.yaml` implicit-invocation control on the user-only `.agents` command skills.
 - **Call Me A Jerk: Persuading AI to Comply with Objectionable Requests (Meincke et al.)** - https://gail.wharton.upenn.edu/research-and-insights/persuading-llms-initial-study/ - (until 2026-11) the persuasion principles in the `.agents` `writing-skills`.
 - **The Complete Guide to Building Skills for Claude (Anthropic)** - https://claude.com/resources/guides/the-complete-guide-to-building-skills-for-claude - (until 2026-11) skill categories and the quick checklist in the `.agents` `writing-skills`.
+- **claude-ready (shifulegend)** - https://github.com/shifulegend/claude-ready - the dead `Write(path)` rule fix, deny-then-ask-then-allow order, and per-variant secret read denies in `references/workflow/permission-management.md`; secret deny entries in `project-scaffolding`; the `stop_hook_active` loop guard in `references/workflow/hook-patterns.md`; the dead-rule check in `config-security-audit`.
+- **foreman (steamfield)** - https://github.com/steamfield/foreman - scoped checks per parallel writer in `dispatching-parallel-agents`; named mutations in `writing-plans`; reversible-ambiguity handling in `subagent-driven-development`; missed-entry-point review in `code-review-patterns`; near-miss guard tests and the allow row in `references/workflow/hook-patterns.md`; the post-commit hook-rewrite check in `create-pr`.
+- **Claude Code docs, "Configure permissions"** - https://code.claude.com/docs/en/permissions - path-rule matching, rule order, and Read-deny scope in `references/workflow/permission-management.md`.
+- **"We Cut 80% of Claude Code's Prompt" (Boris Cherny, YC Startup School 2026)** - https://www.ycombinator.com/library/UN-boris-cherny-we-cut-80-of-claude-code-s-prompt - cut-then-restore-on-recurrence in `code-agent-meta-patterns` and `j-review-claudemd`; goal, guardrails, and exit criteria in `dispatching-parallel-agents` briefs; the trim-candidate rule for assets with no measured effect in `skill-audit` and `evals/README.md`.
 
 ### Review, verification & debugging
 
@@ -50,6 +54,8 @@ The agent KB (`.agents/` skills and references shared by Codex and Gemini, plus 
 - **Anthropic, "Automating eval design and hillclimbing"** - https://claude.dev/blog/automating-eval-design-and-hillclimbing/ - eval task design, judge validation, golden sets, the hillclimbing loop, the held-out split by author, the loss margin for cost-at-parity changes, and censored runs in `references/ai-ml/eval-and-benchmarking.md`.
 - **Anthropic, "The AI-native SDLC playbook"** - https://claude.com/resources/articles/the-ai-native-sdlc-playbook - the build-versus-commit hook split and the block message that names the route to approval in `references/workflow/hook-patterns.md`; healthy-output command rows in `code-agent-meta-patterns`; the nit cap in `code-review-patterns`.
 - **Anthropic, "Claude Code guide for startups"** - https://claude.com/resources/articles/claude-code-guide-for-startups - hooks as hard gates in `references/workflow/hook-patterns.md`; principle-not-example fixes in `references/ai-ml/eval-and-benchmarking.md`.
+- **ub-mode (Robert C. Martin)** - https://github.com/unclebob/ub-mode - the write-no-test-over-a-dishonest-one rule in `test-driven-development`.
+- **Visualize (Aaryan1524)** - https://github.com/Aaryan1524/Visualize - the headless screenshot-and-read render check in `j-explain`.
 
 ### Context & token efficiency
 
