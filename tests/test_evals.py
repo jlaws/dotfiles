@@ -3300,7 +3300,10 @@ class OrchestratePlanTests(OrchestrateTests):
                         **options, cap=krunner.RunCap(0.01),
                     )  # fmt: skip
                 self.assertEqual(status, 2)
-                suggested = float(hint.search(err.getvalue()).group(1))
+                found = hint.search(err.getvalue())
+                if found is None:
+                    self.fail(err.getvalue())
+                suggested = float(found.group(1))
                 calls = len(cli.calls)
                 with contextlib.redirect_stderr(io.StringIO()) as err:
                     krunner.run(
