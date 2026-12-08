@@ -76,20 +76,21 @@ def _run(args: argparse.Namespace) -> int:
         return 1
     cap = runner.RunCap(args.cap_usd)
     orchestrate.announce_cap(args.purpose, cap)
-    status = runner.run(
-        args.suite,
-        args.staging,
-        args.model,
-        args.runs,
-        args.purpose,
-        args.assets,
-        args.jobs,
-        plugin=Path(args.plugin),
-        keep_temp=args.keep_temp,
-        cap=cap,
-    )
-    orchestrate.report_cap(args.purpose, cap)
-    return status
+    try:
+        return runner.run(
+            args.suite,
+            args.staging,
+            args.model,
+            args.runs,
+            args.purpose,
+            args.assets,
+            args.jobs,
+            plugin=Path(args.plugin),
+            keep_temp=args.keep_temp,
+            cap=cap,
+        )
+    finally:
+        orchestrate.report_cap(args.purpose, cap)
 
 
 def _pilot(args: argparse.Namespace) -> int:

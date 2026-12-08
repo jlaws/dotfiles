@@ -3377,6 +3377,17 @@ class EntryPointTests(OrchestrateTests):
         self.assertIsInstance(cap, krunner.RunCap)
         self.assertEqual((cap.usd, cap.spent), (5.0, 0.0))
 
+    def test_run_prints_the_spend_line_when_it_exits_early(self):
+        err = io.StringIO()
+        with (
+            mock.patch.object(kmain.runner, "run", side_effect=KeyboardInterrupt) as run,
+            contextlib.redirect_stderr(err),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            kmain.main([*self.RUN_ARGS, "--cap-usd", "5"])
+        run.assert_called_once()
+        self.assertIn("fanout-x: spent $0.00 of run cap $5.00", err.getvalue())
+
     PAID: ClassVar[list] = [
         ("run", None),
         ("pilot", ["pilot"]),
