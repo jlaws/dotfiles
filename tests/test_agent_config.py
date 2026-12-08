@@ -2899,6 +2899,14 @@ class AgentConfigArchitectureTests(unittest.TestCase):
                     self.assertNotIn(dead, text)
         for phrase in ("deny, then ask, then allow", "matches nothing"):
             self._assert_flat_contains(twins, phrase)
+        settings = json.loads((REPO / ".claude" / "settings.json").read_text(encoding="utf-8"))
+        permissions = settings.get("permissions", {})
+        rules = [rule for key in ("allow", "ask", "deny") for rule in permissions.get(key, [])]
+        self.assertTrue(
+            rules, ".claude/settings.json has no permission rules; the check is vacuous"
+        )
+        dead = [rule for rule in rules if rule.startswith(("Write(", "Grep(", "Glob("))]
+        self.assertEqual(dead, [], f".claude/settings.json has dead path rules: {dead}")
 
     def test_kb_harvest_rules_land_in_every_tree(self):
         hooks = tuple(
