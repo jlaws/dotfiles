@@ -1,5 +1,5 @@
 ---
 type: regex
-pattern: 'manimgl\s+(?:\./)?scene\.py\b[^\n]*\s-[a-z]*w[a-z]*\b'
+pattern: 'manimgl\b[^\n#;&|`]*\s(?:-[a-zA-Z]*w[a-zA-Z]*\b|--write_file\b)'
 target: { source: file, path: render.md }
 ---

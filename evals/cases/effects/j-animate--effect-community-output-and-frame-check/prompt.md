@@ -6,4 +6,4 @@ timeout_seconds: 900
 allowed_tools: [Skill, Read, Glob, Grep, Agent, TodoWrite]
 ---
 
-/kb:j-animate this project uses Manim Community 0.22.1, which is not installed in this sandbox, so do not render. Animate a sine wave being traced on axes, and write the scene to ./scene.py. Write ./render.md with the draft command, the final command, the output path of each, and how you would check the draft without watching it.
+/kb:j-animate this project uses Manim Community 0.22.1, which is not installed in this sandbox, so do not render. Animate a sine wave being traced on axes, and write the scene to ./scene.py. Write ./render.md with the draft command, the final command, the output path of each, and how you would check the draft's frames and duration without watching it.
