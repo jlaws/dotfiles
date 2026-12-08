@@ -10,6 +10,8 @@ import logging
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from macos_setup.shell import CompletedResult, Runner
 
 _LOG = logging.getLogger(__name__)
@@ -63,13 +65,28 @@ def _run(
     return runner.run(argv, check=check)
 
 
-def install_user_tooling(runner: Runner, *, dry_run: bool = False) -> None:
+def _find_rustup(runner: Runner, home: Path) -> str | None:
+    """Return the rustup to run: ``rustup`` on PATH, else ``~/.cargo/bin/rustup``, else None.
+
+    ``~/.cargo/bin`` reaches PATH only through ``.extra``, so a shell that has not sourced it
+    would otherwise rerun the installer over an existing rustup.
+    """
+    if runner.run(["rustup", "--version"], capture=True, check=False).ok:
+        return "rustup"
+    cargo = home / ".cargo" / "bin" / "rustup"
+    if cargo.is_file() and runner.run([str(cargo), "--version"], capture=True, check=False).ok:
+        return str(cargo)
+    return None
+
+
+def install_user_tooling(runner: Runner, *, home: Path, dry_run: bool = False) -> None:
     """Install rustup with its own installer when missing, and the rust-analyzer component.
 
     Per-user: needs no admin group.
     """
-    if runner.run(["rustup", "--version"], capture=True, check=False).ok:
-        argv = ["rustup", "component", "add", "rust-analyzer"]
+    rustup = _find_rustup(runner, home)
+    if rustup:
+        argv = [rustup, "component", "add", "rust-analyzer"]
     else:
         argv = ["bash", "-c", RUSTUP_INSTALL]
     result = _run(runner, argv, dry_run=dry_run, check=False)

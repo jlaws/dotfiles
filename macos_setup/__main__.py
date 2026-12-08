@@ -287,7 +287,7 @@ def _install(actions: Actions, runner: Runner, repo: Path, home: Path, archive_r
     # 2. Per-user tooling (rustup), then Homebrew: needs a writable prefix (admin group);
     #    skipped with a warning otherwise. Rust comes first so a standard user still gets it.
     if actions.brew:
-        install_user_tooling(runner, dry_run=actions.dry_run)
+        install_user_tooling(runner, home=home, dry_run=actions.dry_run)
         install_packages(runner, dry_run=actions.dry_run)
 
     # 3. System-wide changes: the one sudo prompt, last, so cancelling it loses nothing above.

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import shutil
+import tempfile
 import unittest
+from pathlib import Path
 
 from macos_setup.brew import brew_writable, install_packages, install_user_tooling
 from macos_setup.shell import CompletedResult
@@ -161,7 +164,9 @@ class InstallPackagesTests(unittest.TestCase):
     def test_rust_never_comes_from_homebrew_and_lean_is_not_installed(self):
         """All Rust tooling comes through rustup. Lean stays the user's."""
         runner = FakeRunner(_brew_ok)
-        install_user_tooling(runner)
+        home = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, home, True)
+        install_user_tooling(runner, home=home)
         install_packages(runner)
 
         argvs = runner.argv_list()
@@ -201,9 +206,39 @@ def _no_rustup(argv):
 
 
 class InstallUserToolingTests(unittest.TestCase):
+    def setUp(self):
+        self.home = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.home, True)
+
+    def _cargo_rustup(self) -> str:
+        path = self.home / ".cargo" / "bin" / "rustup"
+        path.parent.mkdir(parents=True)
+        path.write_text("")
+        return str(path)
+
+    def test_uses_cargo_bin_rustup_when_it_is_not_on_path(self):
+        rustup = self._cargo_rustup()
+        runner = FakeRunner(_no_rustup)
+        install_user_tooling(runner, home=self.home)
+
+        argvs = runner.argv_list()
+        self.assertIn([rustup, "--version"], argvs)
+        self.assertIn([rustup, "component", "add", "rust-analyzer"], argvs)
+        self.assertFalse(any(argv[:2] == ["bash", "-c"] for argv in argvs))
+
+    def test_path_rustup_wins_over_cargo_bin(self):
+        self._cargo_rustup()
+        runner = FakeRunner()
+        install_user_tooling(runner, home=self.home)
+
+        self.assertEqual(
+            runner.argv_list(),
+            [["rustup", "--version"], ["rustup", "component", "add", "rust-analyzer"]],
+        )
+
     def test_installs_rustup_with_its_own_installer_when_missing(self):
         runner = FakeRunner(_no_rustup)
-        install_user_tooling(runner)
+        install_user_tooling(runner, home=self.home)
 
         argvs = runner.argv_list()
         installers = [argv for argv in argvs if argv[:2] == ["bash", "-c"]]
@@ -222,7 +257,7 @@ class InstallUserToolingTests(unittest.TestCase):
 
     def test_adds_rust_analyzer_when_rustup_is_present(self):
         runner = FakeRunner()
-        install_user_tooling(runner)
+        install_user_tooling(runner, home=self.home)
 
         argvs = runner.argv_list()
         self.assertIn(["rustup", "component", "add", "rust-analyzer"], argvs)
@@ -236,14 +271,14 @@ class InstallUserToolingTests(unittest.TestCase):
 
         runner = FakeRunner(handler)
         with self.assertLogs("macos_setup.brew", level="WARNING") as cm:
-            install_user_tooling(runner)
+            install_user_tooling(runner, home=self.home)
 
         self.assertEqual(len(cm.output), 1)
         self.assertIn("rustup", cm.output[0])
 
     def test_dry_run_installs_no_rust(self):
         runner = FakeRunner(_no_rustup)
-        install_user_tooling(runner, dry_run=True)
+        install_user_tooling(runner, home=self.home, dry_run=True)
 
         self.assertEqual(runner.argv_list(), [["rustup", "--version"]])
 
