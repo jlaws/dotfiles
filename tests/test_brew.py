@@ -274,7 +274,42 @@ class InstallUserToolingTests(unittest.TestCase):
             install_user_tooling(runner, home=self.home)
 
         self.assertEqual(len(cm.output), 1)
-        self.assertIn("rustup", cm.output[0])
+        self.assertIn(
+            "rustup installer failed (exit 1); rerun ./setup.sh -b or run the installer "
+            "from https://rustup.rs",
+            cm.output[0],
+        )
+        self.assertNotIn("curl", cm.output[0])
+
+    def test_a_failed_component_add_warns_with_the_step(self):
+        def handler(argv):
+            if argv[1:3] == ["component", "add"]:
+                return CompletedResult(1, "", "error: no default toolchain configured")
+            return None
+
+        runner = FakeRunner(handler)
+        with self.assertLogs("macos_setup.brew", level="WARNING") as cm:
+            install_user_tooling(runner, home=self.home)
+
+        self.assertEqual(len(cm.output), 1)
+        self.assertIn("rustup component add rust-analyzer failed (exit 1)", cm.output[0])
+
+    def test_logs_which_rustup_branch_it_took(self):
+        rustup = self._cargo_rustup()
+        cases = (
+            (FakeRunner(), "rustup found at rustup"),
+            (FakeRunner(_no_rustup), f"rustup found at {rustup}"),
+        )
+        for runner, message in cases:
+            with self.subTest(message=message):
+                with self.assertLogs("macos_setup.brew", level="INFO") as cm:
+                    install_user_tooling(runner, home=self.home)
+                self.assertTrue(any(message in line for line in cm.output), cm.output)
+
+    def test_logs_when_rustup_is_not_found(self):
+        with self.assertLogs("macos_setup.brew", level="INFO") as cm:
+            install_user_tooling(FakeRunner(_no_rustup), home=self.home, dry_run=True)
+        self.assertTrue(any("rustup not found" in line for line in cm.output), cm.output)
 
     def test_dry_run_installs_no_rust(self):
         runner = FakeRunner(_no_rustup)

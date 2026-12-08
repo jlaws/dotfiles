@@ -86,12 +86,19 @@ def install_user_tooling(runner: Runner, *, home: Path, dry_run: bool = False) -
     """
     rustup = _find_rustup(runner, home)
     if rustup:
+        _LOG.info("rustup found at %s; adding rust-analyzer", rustup)
         argv = [rustup, "component", "add", "rust-analyzer"]
+        failure = "rustup component add rust-analyzer failed (exit %d)"
     else:
+        _LOG.info("rustup not found; running the rustup installer")
         argv = ["bash", "-c", RUSTUP_INSTALL]
+        failure = (
+            "rustup installer failed (exit %d); rerun ./setup.sh -b or run the installer "
+            "from https://rustup.rs"
+        )
     result = _run(runner, argv, dry_run=dry_run, check=False)
     if result is not None and not result.ok:
-        _LOG.warning("rustup step failed (exit %d): %s", result.returncode, " ".join(argv))
+        _LOG.warning(failure, result.returncode)
 
 
 def brew_writable(runner: Runner) -> bool:
