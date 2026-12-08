@@ -44,7 +44,10 @@ are the independent grader: confirm a lead only by reproducing it, and keep the 
 ## Phase 5: Report
 
 Lead with a PASS / CONCERNS / FAIL / BLOCKED verdict: FAIL when a confirmed or `UNVERIFIED` high or
-critical finding exists; otherwise BLOCKED when a scanner did not run. Then one line per scanner: ran,
+critical finding exists (an `UNVERIFIED` severity is provisional); otherwise BLOCKED when a scanner did
+not run or ran partially; otherwise CONCERNS for any finding; PASS only when every scanner ran in full
+with no finding. A coverage line always follows the verdict: which scanners ran in full and which did
+not. Then one line per scanner: ran,
 with its `--version` output and exit code, or not run, with the reason quoted from its `.err` file
 (never a secret value); the trufflehog line says its history scan covered the whole repository when
 the target is a subdirectory. Then the suppressions the playbook lists that the target holds, and the
