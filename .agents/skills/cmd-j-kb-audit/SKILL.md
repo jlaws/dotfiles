@@ -13,7 +13,7 @@ The first word of the input picks the mode; the rest scopes it. No input runs `k
 - `kb`: Knowledge base audit across shared workflows (`.agents/`) and tool-native agent trees
   (`.claude/`, `.codex/`, `.gemini/`). An asset type (`skills`, `commands`, `agents`, `references`,
   `config`) audits only that type; a name or path (e.g., `skills/writing-plans`,
-  `agents/code-reviewer`, `commands/j-arch`) audits only matching assets.
+  `agents/code-reviewer`, `commands/j-system-design`) audits only matching assets.
 - `security`: Configuration security, scoped by `secrets`, `permissions`, `injection`, or a path.
 - `claudemd`: CLAUDE.md review of `global`, `local`, or the last N conversations; default both
   files against the last 20.

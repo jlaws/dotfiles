@@ -39,7 +39,7 @@ from evals.kbeval.results import (
 REPO = Path(__file__).resolve().parents[2]
 RESULTS = state_root() / "results"
 OPUS, SONNET = "claude-opus-5-5", "claude-sonnet-5-5"
-CONSULT = ("j-arch", "j-cloud", "j-devops", "j-docs", "j-frontend", "j-lang", "j-data")
+CONSULT = ("j-cloud", "j-devops", "j-docs", "j-frontend", "j-lang", "j-data")
 SKIP = {
     "j-data--effect-orders-schema": {"no-serial"},
     "j-explain--effect-calc-package-explainer": {"self-contained"},

@@ -218,9 +218,9 @@ LADDER_RUNG_MARKERS = (
 # deleted when the decision is gone -- so each of these has to carry that branch rather than the
 # amend-or-supersede one it replaced. See docs/adr/workflow/adrs-are-living-documents.md.
 ADR_EDIT_IN_PLACE_CONSUMERS = (
-    REPO / ".claude" / "commands" / "j-arch.md",
-    REPO / ".agents" / "skills" / "cmd-j-arch" / "SKILL.md",
-    REPO / ".gemini" / "antigravity-cli" / "skills" / "j-arch" / "SKILL.md",
+    REPO / ".claude" / "commands" / "j-system-design.md",
+    REPO / ".agents" / "skills" / "cmd-j-system-design" / "SKILL.md",
+    REPO / ".gemini" / "antigravity-cli" / "skills" / "j-system-design" / "SKILL.md",
     REPO / ".claude" / "skills" / "post-ship-doc-sync" / "SKILL.md",
     REPO / ".agents" / "skills" / "post-ship-doc-sync" / "SKILL.md",
     REPO / ".gemini" / "antigravity-cli" / "skills" / "post-ship-doc-sync" / "SKILL.md",
@@ -622,7 +622,6 @@ def description(path: Path) -> str:
 # Consult commands list their agent's reference index beside optional delegation
 # (docs/adr/workflow/consult-commands-offer-references-and-delegation.md).
 CONSULT_AGENTS = {
-    "j-arch": ("architecture-specialist",),
     "j-cloud": ("cloud-architect",),
     "j-devops": ("devops-engineer",),
     "j-docs": ("documentation-writer",),

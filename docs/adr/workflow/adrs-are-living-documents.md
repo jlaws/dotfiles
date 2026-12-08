@@ -2,7 +2,7 @@
 status: accepted
 topic: workflow
 created: 2026-09-13
-updated: 2026-09-13
+updated: 2026-12-08
 ---
 # ADRs are living documents, and dead ones are deleted
 
@@ -91,8 +91,8 @@ judgment call rather than a mechanical test.
   `created`, a `topic` that disagrees with its directory or is absent from `docs/adr/README.md`, a
   `## Related` link that does not resolve, an option cited by number or letter, and any drift
   between `docs/adr/template.md` and either spec copy.
-- Consumers carrying the edit-in-place rule: `post-ship-doc-sync` (three trees), `j-arch` (four
-  trees), `j-plan` (four trees), and `writing-plans` (three trees).
+- Consumers carrying the edit-in-place rule: `post-ship-doc-sync` (three trees),
+  `j-system-design` (three trees), `j-plan` (four trees), and `writing-plans` (three trees).
   `ADR_EDIT_IN_PLACE_CONSUMERS` in `tests/test_agent_config.py` pins them, so a consumer reverting
   to the retired amend-or-supersede wording fails the suite.
 

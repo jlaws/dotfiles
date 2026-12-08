@@ -2,13 +2,13 @@
 status: accepted
 topic: workflow
 created: 2026-11-16
-updated: 2026-11-25
+updated: 2026-12-08
 ---
 # Consult commands offer references and delegation
 
 ## Context
 
-The consult commands (j-arch, j-cloud, j-devops, j-docs, j-frontend, j-lang, j-data) named their
+The consult commands (j-cloud, j-devops, j-docs, j-frontend, j-lang, j-data) named their
 domain reference library only inside a conditional sentence: delegate to the specialist agent, which
 loads it. In the first KB eval baseline (2026-11-16, KB 479cc63) the model declined to delegate in
 all 84 kb runs of these commands, and in all 12 of j-system-design. One stored run gave the reason:
@@ -59,9 +59,10 @@ index drifts from the `.claude` agent.
 | Strip delegation | Removes a path the pilot saw fire | 2026-11-16 |
 | Leave agent indexes with gaps | Neither the agent nor its commands named files that sat in the directory; the curated agents are listed with a reason instead | 2026-11-25 |
 | Point at `agents/<agent>.md` | Costs an extra Read, and agent paths differ by tool and install | 2026-11-16 |
+| Keep `j-arch` separate | duplicate of the index `j-system-design` already carries | 2026-12 |
 
 ## Enforcement
-- Owner: `.claude/commands/j-{arch,cloud,devops,docs,frontend,lang,data,system-design}.md` and their
+- Owner: `.claude/commands/j-{cloud,devops,docs,frontend,lang,data,system-design}.md` and their
   `.agents/`, `.codex/`, `.gemini/` twins
 - Pinned by: `tests/test_agent_config.py::AgentConfigArchitectureTests::test_consult_commands_list_their_agent_references`
 - Pinned by: `tests/test_agent_config.py::AgentConfigArchitectureTests::test_agent_reference_indexes_cover_their_directory`
@@ -69,7 +70,7 @@ index drifts from the `.claude` agent.
 
 ## Reversal Conditions
 Across a later baseline, inline `read-refs` passes in under 1 of 6 kb runs, pooled over both models, for at
-least 4 of the 8 commands, or a consult case's kb score drops at least 1/3 on both models.
+least 4 of the 7 commands, or a consult case's kb score drops at least 1/3 on both models.
 
 ## Related
 - [Commands inherit the session model](commands-inherit-the-session-model.md)
