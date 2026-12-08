@@ -71,11 +71,11 @@ Rate the knowledge base across five qualitative axes and name the weakest (where
 #### High-Signal Defects to Flag
 
 - **Generic content**: sections a strong model already knows unprompted (textbook taxonomies, framework tours, restated SOLID/DRY definitions). Keep only version-gated facts, numbers with provenance, opinionated tie-breakers, and repo-specific gotchas.
-- **Rules where goals belong**: all-caps "Iron Laws", pre-refuted excuse tables, and "Red Flags: STOP" banners that prevent judgment on valid edge cases (`writing-skills`, The Four Shifts).
+- **Rules where goals belong**: all-caps "Iron Laws", pre-refuted excuse tables, and "Red Flags: STOP" banners that prevent judgment on valid edge cases (`~/.agents/references/workflow/skill-authoring`, The four shifts).
 - **Repetition across surfaces**: the same rule restated across `CLAUDE.md`/`AGENTS.md`/`GEMINI.md`, a command, and a skill instead of one owner plus pointers.
 - **Inlined skill bodies**: commands pasting methodology instead of loading the skill.
 - **Stale model or tool facts**: retiring model IDs, outdated effort flags, or tool names belonging to another harness (`WebFetch`/`Explore` in Gemini/Codex skills, legacy `@google/gemini-cli` tools in Antigravity).
-- **Unsourced numbers**: guessed percentages, multipliers, or week estimates stated without measurement provenance (`writing-skills`, Claims and Evidence).
+- **Unsourced numbers**: guessed percentages, multipliers, or week estimates stated without measurement provenance (`~/.agents/references/workflow/skill-authoring`, Claims and evidence).
 - **Orphans & registration**: references unreachable from any agent, command, or skill, or renamed/new assets missing from harness structure docs or `MEMORY.md` (when present).
 - **No measured effect**: Where the repository keeps evals, an asset that `make eval-headroom` lists as having no discriminating case once its cases are hardened is a trim candidate: remove one rule at a time, keep any rule whose removal makes a case fail, and restore a removed rule only when the failure it prevented recurs. Commands are exempt: a command encodes a process the owner chose, which a score against a bare model cannot measure (the tool lists them too; skip them by hand). The owner may also delete or fold the asset instead of trimming it.
 
@@ -165,7 +165,8 @@ Related: `~/.agents/references/security/security-analysis.md` (STRIDE + SAST for
 Before analyzing, consult:
 - the `code-agent-meta-patterns` skill: CLAUDE.md design patterns, context budget rules
 - the `verification-before-completion` skill: evidence-before-claims methodology
-- the `writing-skills` skill: skill creation and testing methodology
+- `~/.agents/references/workflow/skill-authoring`: skill creation and testing methodology
+- `~/.agents/references/workflow/claude-md-testing`: testing CLAUDE.md variants
 - `~/.agents/references/workflow/context-efficiency`: context management patterns
 - `~/.agents/references/workflow/task-execution-checklists`: implementation and review checklists
 

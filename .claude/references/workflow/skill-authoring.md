@@ -1,9 +1,4 @@
----
-name: writing-skills
-description: "Use when creating, editing, or validating agent skills."
----
-
-# Writing Skills
+# Skill Authoring
 
 A skill exists to teach what a strong model does not already know. Everything else crowds out the
 task it was loaded to help with.
@@ -108,7 +103,7 @@ skills/
 ```
 
 Split a file out when it is heavy reference or a reusable tool. Keep the rest inline, one level deep.
-A pointer says when to load the file: "Read `references/CLAUDE_MD_TESTING.md` when an agent read the
+A pointer says when to load the file: "Read `references/<topic>.md` when an agent read the
 skill and still chose wrong", not "see references/".
 
 **For mechanical steps (validation, formatting, deterministic checks) ship a script and call it.**
@@ -122,7 +117,7 @@ re-attaches only the first 5,000 tokens of each invoked skill, within a 25,000-t
 re-attached skills, and `audit.py` SK-C6 warns when a SKILL.md passes 20,000 bytes.
 
 Word guidance to apply to the whole task, not one moment: "Run the tests after every edit", not "Run
-the tests". A rule Claude must never skip belongs in a hook (`${CLAUDE_SKILL_DIR}/../../references/workflow/hook-patterns.md`),
+the tests". A rule Claude must never skip belongs in a hook (`references/workflow/hook-patterns.md`),
 not skill prose.
 
 ## Frontmatter
@@ -131,7 +126,7 @@ not skill prose.
 
 | Field | Use |
 |---|---|
-| `allowed-tools` | Pre-approves tools for the invoking turn only and restricts nothing; grant only a command scoped to one named script, such as `Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/<name>.py *)`, never bare `Bash`, `Write`, `Edit`, `NotebookEdit`, `WebFetch`, or `WebSearch`, nor a wildcard-only scope such as `Bash(*)` |
+| `allowed-tools` | Pre-approves tools for the invoking turn only and restricts nothing; grant only a command scoped to one named script, such as `Bash(python3 ~/.claude/scripts/<name>.py *)`, never bare `Bash`, `Write`, `Edit`, `NotebookEdit`, `WebFetch`, or `WebSearch`, nor a wildcard-only scope such as `Bash(*)` |
 | `disallowed-tools` | Removes tools while the skill is active |
 | `model`, `effort` | Override tier or reasoning depth; tier aliases float across model generations. Set `model` only with `context: fork`: inline, a different model re-reads the conversation uncached |
 | `paths` | Glob-gate the skill so it loads only for matching files |
@@ -179,8 +174,7 @@ links; they force-load and burn context.
 ## Flowcharts
 
 Use one only for a non-obvious decision, a process loop, or "when to use A vs B". Never for reference
-material, code examples, or linear instructions. Conventions and rendering: `graphviz-conventions.dot`
-and `render-graphs.js` in this directory.
+material, code examples, or linear instructions.
 
 ## Test it against a real agent
 
@@ -189,7 +183,7 @@ the agent actually goes wrong; write the skill to address those specific failure
 
 If the agent read the skill and still chose wrong, ask it why. "The skill was clear, I ignored it"
 means the principle is not doing any work. "It should have said X" is a direct edit. "I missed
-section Y" is a structure problem. Detailed methodology: `references/CLAUDE_MD_TESTING.md`.
+section Y" is a structure problem. Detailed methodology: `references/workflow/claude-md-testing.md`.
 
 When wording shapes behavior, read it back cold a few times. If it supports several readings, rewrite
 until they converge.
@@ -208,7 +202,7 @@ words, never naming the skill; fix misses through `description`, or `disable-mod
 skill only the user should start. **Effect**: run the same tasks with and without the skill. Grade
 each task with one result grader (the produced file or answer) and one process grader (the skill
 loaded, or the expected tool ran). Change one thing per round
-(`${CLAUDE_SKILL_DIR}/../../references/ai-ml/eval-and-benchmarking.md`, Hillclimbing).
+(`references/ai-ml/eval-and-benchmarking.md`, Hillclimbing).
 
 Process graders are indicators and stay out of the score. A should-not-fire check is a Skill `tool_used` grader with `min: 0` and `max: 0`. When the skill loaded but the delta is negative, suspect the judge before the skill. Pin the model and the judge for any series you compare.
 

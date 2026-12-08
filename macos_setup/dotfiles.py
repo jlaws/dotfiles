@@ -146,6 +146,9 @@ AGENT_REMOVALS = [
     ".claude/skills/config-security-audit",
     ".agents/skills/config-security-audit",
     ".gemini/antigravity-cli/skills/config-security-audit",
+    ".claude/skills/writing-skills",
+    ".agents/skills/writing-skills",
+    ".gemini/antigravity-cli/skills/writing-skills",
     # Codex slash prompts retired in favor of the shared command skills.
     ".codex/prompts/j-arch.md",
     ".codex/prompts/j-audit.md",

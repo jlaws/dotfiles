@@ -29,7 +29,7 @@ cache; on Bedrock, Vertex, and gateways it re-reads the history.
 Commands never set `model`; they inherit the session model. A tier pin belongs only on an asset that
 starts a fresh context: agents (required by `AG-F8`) and `context: fork` skills. Audit check
 `CM-F7` warns on a command that sets `model`, and `make test` fails on the warning. Inline skills
-follow the same rule through `writing-skills` guidance; no skill sets `model` today.
+follow the same rule through `references/workflow/skill-authoring.md`; no skill sets `model` today.
 
 Commands also inherit the session's effort. A command sets `effort` only to lower it (`low`,
 `medium`) for cheap, procedural work; it never raises it. In the guide's measurements `xhigh` cost
@@ -40,7 +40,7 @@ tiers cost no cache, per the effort rule above.
 ## Consequences
 
 **Gained**: invoking a command mid-session forces no cache miss. The session alone picks the
-parent's model. `writing-skills` and the commands agree.
+parent's model. `references/workflow/skill-authoring.md` and the commands agree.
 **Accepted**: commands that were pinned to `sonnet` for unattended work now run on the session
 model. To route them cheaper, start the session with `claude --model sonnet`, or delegate the bulk
 to a sonnet-pinned agent. Commands that were pinned to `opus` for design work run on whatever the
@@ -60,7 +60,7 @@ mode's report now carries a `Scanned:` coverage line and a BLOCKED verdict so a 
 
 ## Enforcement
 - Owner: `.claude/commands/*.md` frontmatter
-- Pinned by: `tests/test_reference_tree.py::CommandModelTests` and `::ReferenceTreeTests::test_no_warning_findings` (`CM-F7`, no `model`); `tests/test_agent_config.py::AgentConfigArchitectureTests::test_claude_command_effort_only_lowers_the_session_level` (effort `low` or `medium` only). Inline skills: nothing, convention only (`writing-skills`)
+- Pinned by: `tests/test_reference_tree.py::CommandModelTests` and `::ReferenceTreeTests::test_no_warning_findings` (`CM-F7`, no `model`); `tests/test_agent_config.py::AgentConfigArchitectureTests::test_claude_command_effort_only_lowers_the_session_level` (effort `low` or `medium` only). Inline skills: nothing, convention only (`references/workflow/skill-authoring.md`)
 
 ## Reversal Conditions
 

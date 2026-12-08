@@ -65,8 +65,8 @@ otherwise it is duplicated wherever else the skill applies.
 `$ARGUMENTS` passes user context through. Declare `argument-hint` whenever a command reads it, so
 autocomplete tells the user what to type.
 
-Skill authoring conventions (frontmatter, descriptions, structure, testing) live in the
-`writing-skills` skill rather than here.
+Skill authoring conventions (frontmatter, descriptions, structure, testing) live in
+`${CLAUDE_SKILL_DIR}/../../references/workflow/skill-authoring.md` rather than here.
 
 ## Hooks
 

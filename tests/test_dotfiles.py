@@ -35,6 +35,7 @@ RETIRED_SKILLS = (
     "code-migration",
     "skill-audit",
     "config-security-audit",
+    "writing-skills",
 )
 
 RETIRED_CODEX_PROMPTS = (

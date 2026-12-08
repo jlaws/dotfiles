@@ -502,7 +502,7 @@ purpose total across runs, not a per-run cap.
 Assets named below were deleted, merged, or renamed in 2026-12: `j-retro`, `j-new`, `j-init`,
 `project-scaffolding`, `github-issue-resolution`, `dependency-upgrade`, `code-migration` (deleted);
 `j-review-claudemd`, `j-skill-audit`, `j-config-audit`, `skill-audit`, `config-security-audit` (now
-`j-kb-audit`).
+`j-kb-audit`); `writing-skills` (now `references/workflow/skill-authoring.md`).
 
 Run 2026-11-15 on Claude Code 2.1.325, one run per case, judge `claude-fable-5-2`. Cost per run is
 the CLI's `costUsd` at list price, judge calls included.

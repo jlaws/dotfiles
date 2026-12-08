@@ -139,7 +139,7 @@ their place. Taxonomies, framework tours, and restated best practice do not.
 **Rules where goals belong.** Rigid prohibitions ("never", "always", "no exceptions"), tables of
 pre-refuted excuses, and red-flag lists are the pre-Claude-5 style. They are usually wrong for some
 real situation, and they stop the model from noticing. Flag them for rewriting as a goal plus the
-reason. The `writing-skills` skill has the four shifts.
+reason (`~/.claude/references/workflow/skill-authoring`, The four shifts).
 
 **Repetition across surfaces.** The same instruction in CLAUDE.md, a skill, and a command means three
 places to update and three chances to drift. Name every location and pick the one that owns it.
@@ -164,7 +164,7 @@ real ones and the only way to green is to reword them.
 *counterfactual* saving: "this saved N tokens" about work never done the other way, stated as
 measured rather than estimated. Behavior shipped on a hunch with no label saying so, and its mirror
 image, a rule the repo advertises that nothing enforces. And a best-case figure printed without the
-general one beside it. Full rules in `writing-skills`, Claims and evidence; this axis is where they
+general one beside it. Full rules in `~/.claude/references/workflow/skill-authoring`, Claims and evidence; this axis is where they
 get checked.
 
 **Orphans.** The script lists references that no agent, command, or skill indexes. Each is a removal,
@@ -285,7 +285,8 @@ Related: `~/.claude/references/security/security-analysis.md` (STRIDE + SAST for
 Load these before analyzing:
 - Load skill `analysis-output-patterns` for output structure rules
 - Load skill `code-agent-meta-patterns`: what belongs in CLAUDE.md, context budget rules, layering, and progressive disclosure
-- Load skill `writing-skills`: skill creation and testing methodology
+- Read `~/.claude/references/workflow/skill-authoring`: skill creation and testing methodology
+- Read `~/.claude/references/workflow/claude-md-testing`: testing CLAUDE.md variants
 - Read `~/.claude/references/workflow/context-efficiency`: context management patterns
 - Read `~/.claude/references/workflow/task-execution-checklists`: implementation and review checklists
 

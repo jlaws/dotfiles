@@ -140,7 +140,7 @@ ACTIVE_PLAN_CONSUMERS = (
 
 # A worktree carries no uncommitted changes and branches from a start point the agent did not pick,
 # so a review run in one silently reviews the wrong commit. Each statement below has one owner --
-# repeating it across surfaces is what `writing-skills` warns against -- and the owners are pinned so
+# repeating it across surfaces is what `references/workflow/skill-authoring.md` warns against -- and the owners are pinned so
 # the guidance cannot quietly disappear from a tree.
 
 # Owns "which workspace does a dispatched agent get".
@@ -195,7 +195,7 @@ LADDER_SAFETY_INVARIANTS = (
 
 # Surfaces where a code decision actually gets made. A reference reachable only from another
 # reference is indexed but never reached, so these carry a pointer -- and only a pointer, since
-# writing-skills forbids restating one statement across surfaces.
+# references/workflow/skill-authoring.md forbids restating one statement across surfaces.
 LADDER_CONSUMERS = (
     REPO / ".claude" / "skills" / "code-quality" / "SKILL.md",
     REPO / ".agents" / "skills" / "code-quality" / "SKILL.md",
@@ -824,7 +824,7 @@ class AgentConfigArchitectureTests(unittest.TestCase):
                 self.assertTrue(value.startswith("Use when"))
 
     def test_claude_skill_descriptions_are_one_quoted_line_of_200_chars(self):
-        """Owner: .claude/skills/writing-skills/SKILL.md (Description = triggering conditions only)."""
+        """Owner: .claude/references/workflow/skill-authoring.md (Description = triggering conditions only)."""
         checked = 0
         for path in sorted((REPO / ".claude" / "skills").glob("*/SKILL.md")):
             line = next(
@@ -841,7 +841,7 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         self.assertGreater(checked, 0, "no Claude skills checked; the check is vacuous")
 
     def test_shared_skill_frontmatter_is_name_and_description_only(self):
-        """Shared skills carry only name and description (owner: .agents/skills/writing-skills/SKILL.md)."""
+        """Shared skills carry only name and description (owner: .agents/references/workflow/skill-authoring.md)."""
         checked = 0
         for root in SHARED_SKILL_ROOTS:
             for path in sorted(root.glob("*/SKILL.md")):
@@ -1858,7 +1858,7 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         self.assertEqual(commands, [])
 
     def test_kb_assets_carry_no_source_credit(self):
-        """Credit lives in REFERENCES.md, one line per source (owner: writing-skills, Claims and
+        """Credit lives in REFERENCES.md, one line per source (owner: references/workflow/skill-authoring.md, Claims and
         evidence). Tracked `.md` and `.toml` files under the four trees only."""
         tracked = tracked_tree_files()
         scanned = 0
@@ -2731,7 +2731,7 @@ class AgentConfigArchitectureTests(unittest.TestCase):
 
     def test_gemini_skill_descriptions_are_one_quoted_line(self):
         """Antigravity skills carry a single-line quoted description (<= 1,024 chars) without
-        Codex's 64-character budget (owner: .gemini/antigravity-cli/skills/writing-skills/SKILL.md)."""
+        Codex's 64-character budget (owner: .agents/references/workflow/skill-authoring.md)."""
         checked = 0
         for path in sorted((REPO / ".gemini" / "antigravity-cli" / "skills").glob("*/SKILL.md")):
             line = next(
