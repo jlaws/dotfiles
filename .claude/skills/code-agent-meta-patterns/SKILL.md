@@ -117,3 +117,7 @@ Further patterns: `${CLAUDE_SKILL_DIR}/../../references/workflow/context-efficie
   Deduplicate, or make the triggers clearly distinct.
 - **One occurrence is not a pattern.** If you have needed something once, it was a conversation, not a
   skill.
+- **Rules outlive the model they were written for.** When the model generation changes, cut before you
+  keep: remove a rule, watch for the failure it prevented, and restore it only when that failure
+  recurs. An always-loaded line is re-read on every turn, so a rule the model no longer needs costs
+  tokens on every turn and prevents nothing.

@@ -2933,6 +2933,10 @@ class AgentConfigArchitectureTests(unittest.TestCase):
             (skill("config-security-audit"), "PERM-5"),
             (create_pr, "left unstaged"),
             (command("j-explain"), "headless browser"),
+            (skill("dispatching-parallel-agents"), "exit criteria, not steps"),
+            (skill("code-agent-meta-patterns"), "Rules outlive the model"),
+            (command("j-review-claudemd"), "two or more conversations"),
+            (skill("skill-audit"), "No measured effect"),
         )
         for paths, phrase in rows:
             self._assert_flat_contains(paths, phrase)

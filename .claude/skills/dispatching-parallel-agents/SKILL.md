@@ -31,6 +31,7 @@ Each brief must be:
 - **Self-contained**: all background the agent needs; it can't see your context
 - **Explicit about constraints**: what it must NOT change
 - **Specific about the deliverable**: exact output format (findings file, patch, summary)
+- **Outcome over procedure**: give the goal and exit criteria, not steps, for research, review, and exploration briefs; the constraints bullet above is the guardrail. A numbered procedure caps the result at your plan. A plan task's steps are the plan's decisions and stay.
 
 Hand large inputs over as files (see `subagent-driven-development` handoffs), not inline text.
 

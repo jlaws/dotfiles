@@ -319,7 +319,10 @@ the repo is public, and every input comes from the prompt or a fixture.
 below the coverage floor lint enforces: for a skill or a model-invocable command, one should-fire
 trigger, one near-miss trigger, and two effect cases; for a user-invoked command, one noauto trigger
 and two effect cases; for an agent, two effect cases. A dead case gets its grader read first.
-Near-miss and noauto trigger cases at 1.0 are guards.
+Near-miss and noauto trigger cases at 1.0 are guards. An asset that `make eval-headroom` still lists
+as `ASSET <asset> no discriminating case` once its cases are hardened is a trim candidate
+(`skill-audit`, No measured effect): trim the rules its cases do not need, not the cases. An asset
+cut whole takes its cases with it and gets an `AGENT_REMOVALS` entry. Commands are exempt.
 
 **Hard cases.**
 - Write the case from a rule the asset states and a reason plain Claude would miss it, before any
@@ -810,7 +813,8 @@ references and delegation.
 **Deletion.** No asset meets the skill-audit bar, "both unreferenced and unmentioned": every asset
 is referenced. 122 of 162 effect cases have delta 0 on both models and 111 score 1.0 in both arms
 on both models (2026-11-16 baseline): those cases have no headroom, which says nothing about the asset.
-Every negative asset delta is a one- or two-run flip at 3 runs per arm.
+Every negative asset delta is a one- or two-run flip at 3 runs per arm. After hardening, an asset with
+no discriminating case is a trim candidate (Headroom policy).
 
 **Fixes.**
 
