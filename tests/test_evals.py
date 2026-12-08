@@ -3048,6 +3048,19 @@ class RunnerSafetyTests(RunnerCase):
             self.run_suite(FakeCli(responder))
         self.assertIn("j-demo: interrupted; cost unknown", "\n".join(messages))
 
+    def test_any_runner_exception_charges_the_batch_cap_and_propagates(self):
+        def responder(args):
+            raise OSError("claude vanished")
+
+        messages = []
+        with (
+            mock.patch.object(krunner, "_err", messages.append),
+            self.assertRaises(OSError),
+        ):
+            self.run_suite(FakeCli(responder))
+        self.assertAlmostEqual(self.cap.spent, 85.0)
+        self.assertIn("j-demo: OSError; cost unknown; counted the $85.00", "\n".join(messages))
+
     def test_a_version_change_between_batches_stops_the_run(self):
         versions = ("2.1.325 (Claude Code)", "2.1.325 (Claude Code)", "2.1.326 (Claude Code)")
         cli = FakeCli(

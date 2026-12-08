@@ -393,8 +393,9 @@ class _Batches:
         _say(f"{label}: started ({len(case_dirs)} cases, cap ${cap:.2f}, bound by {bound})")
         try:
             result = self.cli.run(args)
-        except KeyboardInterrupt:
-            _err(self.unknown_cost(label, cap, why="interrupted; "))
+        except BaseException as exc:
+            why = "interrupted" if isinstance(exc, KeyboardInterrupt) else type(exc).__name__
+            _err(self.unknown_cost(label, cap, why=f"{why}; "))
             raise
         log = out_dir / "cli.log"
         log.write_text(
