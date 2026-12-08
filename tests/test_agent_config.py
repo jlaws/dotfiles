@@ -54,7 +54,7 @@ EM_DASH = "\u2014"
 
 # Side-effect commands nothing invokes; user-only in Claude and Codex
 # (docs/adr/workflow/side-effect-commands-are-user-invoked.md).
-USER_ONLY_COMMANDS = frozenset({"j-defrag", "j-pr-fix", "j-review-claudemd", "j-security", "j-tdd"})
+USER_ONLY_COMMANDS = frozenset({"j-defrag", "j-pr-fix", "j-review-claudemd", "j-tdd"})
 
 # Asset-set parity is enforced by name; bodies and descriptions are free to diverge per tool.
 # `.claude/` is rightsized for the Claude 5 generation, so its wording no longer tracks `.agents/`.
@@ -3260,7 +3260,7 @@ class AgentConfigArchitectureTests(unittest.TestCase):
                 with self.subTest(path=path.relative_to(REPO), needle=needle):
                     self.assertIn(needle, body)
 
-    def test_j_security_keeps_scans_local(self):
+    def test_scanner_playbook_keeps_scans_local(self):
         needles = (
             "--no-verification --no-update",
             "--disable-telemetry",
@@ -3286,21 +3286,6 @@ class AgentConfigArchitectureTests(unittest.TestCase):
                     self.assertIn(
                         "--no-verification --no-update --fail-on-scan-errors", command_lines[0]
                     )
-        command_needles = (
-            "scanner-run-playbook",
-            "security-reviewer",
-            "never clean",
-            "ask before installing",
-            "--no-verification",
-        )
-        for path, _prefix in command_copies("j-security"):
-            body = _flat(path)
-            for needle in command_needles:
-                with self.subTest(path=path.relative_to(REPO), needle=needle):
-                    self.assertIn(needle, body)
-            for banned in ("codex-security", "strix", "nuclei", "--config auto"):
-                with self.subTest(path=path.relative_to(REPO), banned=banned):
-                    self.assertNotIn(banned, body)
 
     def test_security_review_rules_land_in_every_tree(self):
         for tree in (".claude", ".agents"):
