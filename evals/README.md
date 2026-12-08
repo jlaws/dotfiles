@@ -811,11 +811,11 @@ stores the graded file in `evidence`, so a failure can be read, not only counted
 **Verdict**: delete none; fix four assets and three graders; consult commands offer both their
 references and delegation.
 
-**Deletion.** No asset meets the skill-audit bar, "both unreferenced and unmentioned": every asset
-is referenced. 122 of 162 effect cases have delta 0 on both models and 111 score 1.0 in both arms
-on both models (2026-11-16 baseline): those cases have no headroom, which says nothing about the asset.
-Every negative asset delta is a one- or two-run flip at 3 runs per arm. After hardening, an asset with
-no discriminating case is a trim candidate (Headroom policy).
+**Deletion.** No asset is what skill-audit calls a strong removal candidate, "both unreferenced and
+unmentioned": every asset is referenced. 122 of 162 effect cases have delta 0 on both models and 111
+score 1.0 in both arms on both models (2026-11-16 baseline): those cases have no headroom, which
+says nothing about the asset. Every negative asset delta is a one- or two-run flip at 3 runs per
+arm. After hardening, an asset with no discriminating case is a trim candidate (Headroom policy).
 
 **Fixes.**
 
@@ -1053,9 +1053,9 @@ house convention.
 
 **Hardening.** Each asset that `make eval-headroom` lists as `ASSET <asset> no discriminating case`
 gains one new effect case tagged `extended`, written by the hard-case rules above. `j-paper` is
-exempt: it already had an `extended` case, unmeasured at the time of the audit. The 2026-12
-baseline measured every new case, and the list fell from 48 assets to 39; an asset still listed
-has its hard case and still shows no difference between the arms.
+exempt: it already had an `extended` case, unmeasured at the time of the audit. The 2026-12 baseline
+measured every new case, and the list fell from 48 assets to 39; an asset still listed has its hard
+case and still shows no difference between the arms, so it is a trim candidate (Headroom policy).
 
 **Reference-grounded cases.** Each consult command, and each agent that indexes a reference
 directory, gains one `extended` case whose answer comes from one reference file the asset lists,
