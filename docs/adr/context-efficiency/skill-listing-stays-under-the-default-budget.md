@@ -10,7 +10,7 @@ updated: 2026-12-08
 Claude Code lists every model-invocable skill and command (name plus description) in one block the
 model reads to choose a skill. Past its budget, descriptions are cut short. On 2026-12-08 the
 `.claude` listing measured 8,222 chars, led by `j-paper`, `j-execute-plan`, `j-animate`, `j-review`,
-and `j-explain` (each over 380 chars).
+and `j-explain` (each over 380 chars before the trim).
 
 What the ceiling rests on:
 1. The default listing budget is 1% of the context window (Claude Code skills docs, "Skill
@@ -20,7 +20,7 @@ What the ceiling rests on:
    invokes a skill"). Whether the name stays is unverified; the count includes neither.
 3. Names of listed entries are always present, so the count is `len(name) + len(description)`.
 4. The eval sandbox prefixes names with `kb:` (3 chars per entry). The 1,000-char gap between the
-   ceiling and 8,000 covers that and per-entry separators.
+   ceiling and 8,000 covers that, per-entry separators, and slack for error in the assumed budget.
 5. Unverified: whether Claude Code's bundled skills share the sandbox listing.
 6. Fitting the budget may not raise trigger recall. On 2026-12-08 a 60,000-char budget changed
    nothing on two probe cases (2 of 6 fired with and without it; `evals/README.md`). Nothing in the
@@ -45,7 +45,8 @@ every `.claude/skills/*/SKILL.md` and every `.claude/commands/*.md` whose frontm
 `tests/test_agent_config.py` pin it; the failure message names the total and the five largest
 entries.
 
-Command descriptions are written to at most 200 chars, one quoted line.
+By convention, command descriptions are written to at most 200 chars, one quoted line. `j-review`
+keeps its longer description: its shortened one regressed in the trim gate.
 
 A changed command description passes the trim gate before it ships: trigger evals before
 (`trim-base`) and after (`trim-final`) on both models at 3 runs, read through
