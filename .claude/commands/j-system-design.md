@@ -1,16 +1,16 @@
 ---
 name: j-system-design
 description: "Design a system or answer a focused architecture question: APIs, patterns, technology trade-offs, or a full multi-perspective design document. Use when designing or documenting architecture."
-argument-hint: "<system-description>"
+argument-hint: "<system-description-or-question>"
 ---
 
 Load skill `design-first` for design-before-implementation discipline.
 Load skill `analysis-output-patterns` for output structure rules.
 
-Parse arguments: `$ARGUMENTS` is a freeform system description that may contain file or directory references inline.
-- The entire string is the system description: do not strip paths from it.
+Parse arguments: `$ARGUMENTS` is a freeform system description or focused architecture question that may contain file or directory references inline.
+- The entire string is the description or question: do not strip paths from it.
 - Scan the text for path-like tokens (tokens containing `/`, or matching extensions like `.md`, `.ts`, `.py`, `.go`, `.rs`, `.json`, `.yaml`, `.toml`). These are explicit targets to include in document discovery.
-- If `$ARGUMENTS` is empty, ask the user for a system description.
+- If `$ARGUMENTS` is empty, ask the user for a system description or question.
 
 **You may delegate independent design perspectives to specialist agents (`architecture-specialist`, `security-reviewer`, `data-engineer`, `devops-engineer`) via the Agent tool and run them in parallel. Synthesize their findings and verify each against the codebase before presenting.**
 
@@ -22,7 +22,7 @@ When `$ARGUMENTS` is one focused question (not a system to document), skip the p
 2. **Identify API patterns** by searching for route definitions, API specs (openapi.yaml, swagger), or GraphQL schemas.
 3. **Check architecture documentation** for existing ADRs (glob `docs/adr/**/*.md`), design docs, or README architecture sections.
 4. **Get scope overview** of the target area (if `$ARGUMENTS` specifies a component, scope to that; otherwise scan for src/, services/, api/, or similar directories).
-5. Load the relevant references from the architecture library listed under Phase 1, Step 4.
+5. Load the relevant references from the architecture library listed under Phase 1, Step 4, plus `~/.claude/references/workflow/existing-code-discipline.md`.
 
 For deep guidance, you may instead delegate to the `architecture-specialist` agent via the Agent tool, passing the diagnostic findings above and the request. Verify its output against the codebase before presenting.
 

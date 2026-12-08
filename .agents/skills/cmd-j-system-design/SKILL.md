@@ -7,10 +7,10 @@ description: "Use when invoking the j-system-design workflow."
 
 Load `design-first` for design-before-implementation discipline.
 
-Parse the user's provided input: it is a freeform system description that may contain file or directory references inline.
-- The entire string is the system description: do not strip paths from it.
+Parse the user's provided input: it is a freeform system description or focused architecture question that may contain file or directory references inline.
+- The entire string is the description or question: do not strip paths from it.
 - Scan the text for path-like tokens (tokens containing `/`, or matching extensions like `.md`, `.ts`, `.py`, `.go`, `.rs`, `.json`, `.yaml`, `.toml`). These are explicit targets to include in document discovery.
-- If the user's provided input is empty, ask the user for a system description.
+- If the user's provided input is empty, ask the user for a system description or question.
 
 **You may delegate independent design perspectives to specialist agents (`architecture-specialist`, `security-reviewer`, `data-engineer`, `devops-engineer`) and run them in parallel. Synthesize their findings and verify each against the codebase before presenting.**
 
@@ -22,7 +22,7 @@ When the user's provided input is one focused question (not a system to document
 2. **Identify API patterns** by searching for route definitions, API specs (openapi.yaml, swagger), or GraphQL schemas.
 3. **Check architecture documentation** for existing ADRs (glob `docs/adr/**/*.md`), design docs, or README architecture sections.
 4. **Get scope overview** of the target area (if the user's provided input specifies a component, scope to that; otherwise scan for src/, services/, api/, or similar directories).
-5. Load the relevant references from the architecture library listed under Phase 1, Step 4.
+5. Load the relevant references from the architecture library listed under Phase 1, Step 4, plus `~/.agents/references/workflow/existing-code-discipline.md`.
 
 For deep guidance, you may instead delegate to the `architecture-specialist` agent, passing the diagnostic findings above and the request. Verify its output against the codebase before presenting.
 
