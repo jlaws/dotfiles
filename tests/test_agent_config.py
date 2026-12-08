@@ -2979,7 +2979,11 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         self._assert_all_contain(frontend("premium-design-aesthetics.md"), "**The brief wins.**")
         self._assert_all_contain(frontend("web-animation-patterns.md"), "fewer and gentler")
         self._assert_all_contain(
-            tuple(root / "html-report-authoring" / "SKILL.md" for root in SKILL_TREE_ROOTS),
+            (
+                REPO / ".claude" / "commands" / "j-explain.md",
+                REPO / ".agents" / "skills" / "cmd-j-explain" / "SKILL.md",
+                REPO / ".gemini" / "antigravity-cli" / "skills" / "j-explain" / "SKILL.md",
+            ),
             "aria-labelledby",
         )
 

@@ -37,6 +37,7 @@ RETIRED_SKILLS = (
     "config-security-audit",
     "writing-skills",
     "pr-comment-resolution",
+    "html-report-authoring",
 )
 
 RETIRED_CODEX_PROMPTS = (
