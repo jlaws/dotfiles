@@ -85,8 +85,9 @@ library only — no virtualenv or pip installs at runtime). It performs three ma
 Steps run in privilege order, so a standard (non-admin) user can apply everything that is theirs:
 1. **Per-user** (no admin rights): dotfiles, agent configuration, per-user macOS preferences,
    revealing `~/Library`. The archive is saved before moving on.
-2. **Homebrew** (admin group): Homebrew must be writable by the current user. If it is missing or
-   not writable, this step is skipped with a warning.
+2. **Tooling**: first per-user `rustup` with the `rust-analyzer` component (no admin rights; runs
+   even when Homebrew is skipped), then **Homebrew** (admin group): Homebrew must be writable by
+   the current user. If it is missing or not writable, the Homebrew part is skipped with a warning.
 3. **System-wide** (`sudo`): the admin password is requested once, at the end. Cancel or fail the
    prompt to skip these settings and keep only the per-user changes. The run still exits 0.
 
@@ -107,13 +108,16 @@ Before modifying or overwriting any existing file, the original is saved into th
 - **Mac maintenance**: `mole` (app uninstall, disk analysis, build-artifact purge; run `mo clean --dry-run` first, since `clean` deletes permanently)
 - **Browser automation**: `agent-browser` (plus the Chrome binary it drives)
 - **Security scanners**: `trivy`, `semgrep`, `trufflehog` (run by `/j-security`)
-- **Language tools**: `uv`, `node` (with `typescript-language-server` and `typescript` from npm)
-- **Rust and Lean**: not installed. Install rustup (with the `rust-analyzer` component) and elan
-  yourself, or let the project that needs them install its pinned versions.
+- **Language tools**: `uv`, `node`, `go`
+- **Language servers**: `pyright`, `gopls`, `lua-language-server` from Homebrew, `typescript-language-server` and `typescript` from npm, `rust-analyzer` as a rustup component
+- **Rust**: `rustup` from its own installer (`sh.rustup.rs`), run only when rustup is missing (neither on PATH nor in `~/.cargo/bin`), with the `rust-analyzer` component. An existing rustup just gets the component.
+- **Lean**: not installed. Install elan yourself, or let the project that needs it install its pinned version.
 - **AI agent CLIs**: not installed. Install Claude Code, Codex, or Antigravity yourself; setup only syncs their config.
 
-Homebrew formulae, `agent-browser install`, and the npm language servers need a writable Homebrew
-prefix. Homebrew packages are **not** removed on uninstall.
+`rustup` installs per user and runs before Homebrew, so a standard user still gets it. Homebrew
+formulae, `agent-browser install`, and the npm language servers need a writable Homebrew prefix.
+Uninstall removes **neither** Homebrew packages **nor** rustup: `~/.rustup` and `~/.cargo` stay
+in place.
 
 ### 3. Configure macOS
 Sets hundreds of macOS preferences including:
@@ -244,14 +248,33 @@ The `.claude/` directory is self-contained with `/j-*` commands, specialist agen
 
 #### Recommended Plugins
 
-**LSP Plugins** (code intelligence — goToDefinition, findReferences, hover, diagnostics):
+**LSP Plugins** (code intelligence: go to definition, find references, hover, diagnostics). `setup.sh`
+installs the language servers. Install the plugins by pasting these into a Claude Code session, one at
+a time; each opens the plugin's details so you can pick a scope:
 
-| Plugin | Language | Prerequisite |
-|--------|----------|-------------|
-| `pyright-lsp` | Python | `brew install pyright` (manual) |
-| `typescript-lsp` | TS/JS | `npm install -g typescript-language-server typescript` (in setup.sh) |
-| `swift-lsp` | Swift | Xcode (bundled) |
-| `rust-analyzer-lsp` | Rust | `rustup component add rust-analyzer` (manual) |
+```
+/plugin install pyright-lsp@claude-plugins-official
+/plugin install typescript-lsp@claude-plugins-official
+/plugin install rust-analyzer-lsp@claude-plugins-official
+/plugin install gopls-lsp@claude-plugins-official
+/plugin install lua-lsp@claude-plugins-official
+/plugin install swift-lsp@claude-plugins-official
+```
+
+From a terminal, `claude plugin install <name>@claude-plugins-official` installs without a session.
+
+| Plugin | Language | Server it runs | Where the server comes from |
+|--------|----------|----------------|-----------------------------|
+| `pyright-lsp` | Python | `pyright-langserver` | `setup.sh` (`brew install pyright`) |
+| `typescript-lsp` | TS/JS | `typescript-language-server` | `setup.sh` (npm) |
+| `rust-analyzer-lsp` | Rust | `rust-analyzer` | `setup.sh` (`rustup component add rust-analyzer`) |
+| `gopls-lsp` | Go | `gopls` | `setup.sh` (`brew install go gopls`) |
+| `lua-lsp` | Lua | `lua-language-server` | `setup.sh` (`brew install lua-language-server`) |
+| `swift-lsp` | Swift | `sourcekit-lsp` | Xcode |
+
+A plugin whose server is missing reports that its program "wasn't found": install the server or
+disable the plugin. Codex 0.172 and Antigravity 1.5 have no language-server support, so they need
+nothing here.
 
 **Workflow Plugins:**
 

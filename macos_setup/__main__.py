@@ -3,8 +3,9 @@
 ``setup.sh`` execs ``python3 -m macos_setup``. Install steps archive what they change; ``--uninstall``
 reverts a run (guarded). ``--dry-run`` previews without writing. See ``README.md`` for usage.
 
-Work is ordered by privilege: per-user changes run and are archived first, Homebrew (admin group)
-next, and the single ``sudo`` prompt last. A standard user, or one who cancels the password
+Work is ordered by privilege: per-user changes run and are archived first, per-user rustup next
+(it runs even when Homebrew is skipped), then Homebrew (admin group), and the single ``sudo``
+prompt last. A standard user, or one who cancels the password
 prompt, still ends with every per-user change applied.
 """
 
@@ -19,7 +20,7 @@ from datetime import datetime
 from pathlib import Path
 
 from macos_setup.archive import Archive, resolve_archive
-from macos_setup.brew import install_packages
+from macos_setup.brew import install_packages, install_user_tooling
 from macos_setup.dotfiles import revert_files, sync_agents, sync_dotfiles
 from macos_setup.logging_setup import configure_logging
 from macos_setup.macos_defaults import SETTINGS, apply_defaults, revert_defaults, split_by_privilege
@@ -85,7 +86,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("-d", "--dotfiles", action="store_true", help="Sync dotfiles to home")
     parser.add_argument("-c", "--config", action="store_true", help="Sync agent configuration")
-    parser.add_argument("-b", "--brew", action="store_true", help="Install Homebrew packages")
+    parser.add_argument(
+        "-b", "--brew", action="store_true", help="Install Homebrew packages and per-user rustup"
+    )
     parser.add_argument("-m", "--macos", action="store_true", help="Configure macOS preferences")
     parser.add_argument("-r", "--restart", action="store_true", help="Restart affected apps")
     parser.add_argument("-p", "--project", default=None, help="Target project dir (requires -c)")
@@ -284,8 +287,10 @@ def _install(actions: Actions, runner: Runner, repo: Path, home: Path, archive_r
     if not actions.dry_run:
         archive.save()
 
-    # 2. Homebrew: needs a writable prefix (admin group); skipped with a warning otherwise.
+    # 2. Per-user tooling (rustup), then Homebrew: needs a writable prefix (admin group);
+    #    skipped with a warning otherwise. Rust comes first so a standard user still gets it.
     if actions.brew:
+        install_user_tooling(runner, home=home, dry_run=actions.dry_run)
         install_packages(runner, dry_run=actions.dry_run)
 
     # 3. System-wide changes: the one sudo prompt, last, so cancelling it loses nothing above.

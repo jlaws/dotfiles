@@ -43,7 +43,7 @@ if [ -n "${HOMEBREW_PREFIX:-}" ] && [ -f "$HOMEBREW_PREFIX/etc/profile.d/autojum
 	. "$HOMEBREW_PREFIX/etc/profile.d/autojump.sh"
 fi
 
-# Lean and Rust: user-installed (setup does not install elan or rustup)
+# Rust: installed by setup through rustup. Lean: user-installed (setup does not install elan)
 [ -f "$HOME/.elan/env" ] && . "$HOME/.elan/env"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 

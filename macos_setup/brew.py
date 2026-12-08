@@ -1,7 +1,7 @@
-"""Install Homebrew packages (which need an admin-group account).
+"""Install per-user tooling, then Homebrew packages (which need an admin-group account).
 
-Package installs are not reversed by ``--uninstall``: removing tools the user may now depend on
-(git, node, vim) is riskier than leaving them. This module only applies.
+Package and rustup installs are not reversed by ``--uninstall``: removing tools the user may now
+depend on (git, node, vim, rustup) is riskier than leaving them. This module only applies.
 """
 
 from __future__ import annotations
@@ -10,7 +10,9 @@ import logging
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from macos_setup.shell import Runner
+    from pathlib import Path
+
+    from macos_setup.shell import CompletedResult, Runner
 
 _LOG = logging.getLogger(__name__)
 
@@ -39,16 +41,67 @@ BREW_PACKAGES = [
     "trivy",
     "semgrep",
     "trufflehog",
+    "pyright",
+    "go",
+    "gopls",
+    "lua-language-server",
 ]
 
+# rustup's own installer. --no-modify-path because .extra already sources ~/.cargo/env.
+RUSTUP_INSTALL = (
+    "set -o pipefail; curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs"
+    " | sh -s -- -y --no-modify-path --component rust-analyzer"
+)
 
-def _run(runner: Runner, argv: list[str], *, dry_run: bool, check: bool = True) -> None:
-    """Run or, in dry-run mode, log a single install command."""
+
+def _run(
+    runner: Runner, argv: list[str], *, dry_run: bool, check: bool = True
+) -> CompletedResult | None:
+    """Run or, in dry-run mode, log a single install command. Returns None in dry-run mode.
+
+    Returns the result so a caller that warns instead of raising (the rustup step) can read it.
+    """
     if dry_run:
         _LOG.info("would run: %s", " ".join(argv))
-        return
+        return None
     _LOG.info("run: %s", " ".join(argv))
-    runner.run(argv, check=check)
+    return runner.run(argv, check=check)
+
+
+def _find_rustup(runner: Runner, home: Path) -> str | None:
+    """Return the rustup to run: ``rustup`` on PATH, else ``~/.cargo/bin/rustup``, else None.
+
+    ``~/.cargo/bin`` reaches PATH only through ``.extra``, so a shell that has not sourced it
+    would otherwise rerun the installer over an existing rustup.
+    """
+    if runner.run(["rustup", "--version"], capture=True, check=False).ok:
+        return "rustup"
+    cargo = home / ".cargo" / "bin" / "rustup"
+    if cargo.is_file() and runner.run([str(cargo), "--version"], capture=True, check=False).ok:
+        return str(cargo)
+    return None
+
+
+def install_user_tooling(runner: Runner, *, home: Path, dry_run: bool = False) -> None:
+    """Install rustup with its own installer when missing, and the rust-analyzer component.
+
+    Per-user: needs no admin group.
+    """
+    rustup = _find_rustup(runner, home)
+    if rustup:
+        _LOG.info("rustup found at %s; adding rust-analyzer", rustup)
+        argv = [rustup, "component", "add", "rust-analyzer"]
+        failure = "rustup component add rust-analyzer failed (exit %d)"
+    else:
+        _LOG.info("rustup not found; running the rustup installer")
+        argv = ["bash", "-c", RUSTUP_INSTALL]
+        failure = (
+            "rustup installer failed (exit %d); rerun ./setup.sh -b or run the installer "
+            "from https://rustup.rs"
+        )
+    result = _run(runner, argv, dry_run=dry_run, check=False)
+    if result is not None and not result.ok:
+        _LOG.warning(failure, result.returncode)
 
 
 def brew_writable(runner: Runner) -> bool:
