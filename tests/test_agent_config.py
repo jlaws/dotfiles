@@ -1979,7 +1979,7 @@ class AgentConfigArchitectureTests(unittest.TestCase):
                 self.assertFalse(any(p.search(line) for p in SOURCE_CREDIT_PATTERNS))
 
     def test_no_tree_names_a_script_it_does_not_ship(self):
-        """`.gemini/.../j-new` told the reader to run an `audit.py` under
+        """A Gemini skill told the reader to run an `audit.py` under
         `~/.gemini/antigravity-cli/skills/skill-audit/scripts/`. That script exists only in the
         Claude tree, so the instruction was dead the day it was written and nothing caught it.
 
@@ -2835,11 +2835,7 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         )
 
     def test_pr_bodies_state_merge_danger(self):
-        skills = tuple(
-            root / name / "SKILL.md"
-            for root in SKILL_TREE_ROOTS
-            for name in ("finishing-branch", "github-issue-resolution")
-        )
+        skills = tuple(root / "finishing-branch" / "SKILL.md" for root in SKILL_TREE_ROOTS)
         agents = (
             REPO / ".claude" / "agents" / "create-pr.md",
             REPO / ".codex" / "agents" / "create-pr.toml",
@@ -2959,7 +2955,6 @@ class AgentConfigArchitectureTests(unittest.TestCase):
             (skill("code-review-patterns"), "Missed entry points"),
             (skill("subagent-driven-development"), "reversible ambiguity"),
             (skill("test-driven-development"), "mock the behavior away or restate the code"),
-            (skill("project-scaffolding"), "one per variant"),
             (skill("config-security-audit"), "PERM-5"),
             (create_pr, "left unstaged"),
             (command("j-explain"), "headless browser"),

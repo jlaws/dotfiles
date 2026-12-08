@@ -139,6 +139,14 @@ not skill prose.
 | `context: fork`, `agent` | Run in an isolated subagent context |
 | `argument-hint`, `arguments` | Autocomplete and `$name` substitution |
 
+Leave `model` unset on commands and inline skills. They run inside the conversation, so a `model`
+other than the session's makes that turn a model switch, and the switch re-reads the whole history
+uncached (`CM-F7` warns on a command that sets it). Agents and `context: fork` skills start a fresh
+context, so a tier pin costs no cache there. Agents set one (`AG-F8`): an alias (`opus`, `sonnet`,
+`haiku`, `fable`) or `inherit`, never a pinned ID. Set `effort` on a command or inline skill only to
+lower it (`low`, `medium`) for reliably cheap, procedural work; otherwise leave it unset so it runs at
+the session's effort.
+
 `license` and `compatibility` are agentskills.io fields Claude Code accepts but does not act on.
 
 `paths` and `disable-model-invocation` are the progressive-disclosure levers: they decide whether a

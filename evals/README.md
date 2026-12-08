@@ -88,7 +88,7 @@ results are combined; `--effects` takes the one purpose that holds the tuned eff
 compared with purpose `baseline`. For the tuning round recorded under Asset determination:
 
 ```bash
-python3 -m evals.kbeval.hillclimb adopt --asset code-migration \
+python3 -m evals.kbeval.hillclimb adopt --asset refactoring-and-debt \
   --before trigger-recall-base trigger-recall-held-base \
   --after trigger-recall-final trigger-recall-held-final --effects trigger-recall-effects
 ```
@@ -301,6 +301,8 @@ as `ASSET <asset> no discriminating case` once its cases are hardened is a trim 
 (`skill-audit`, No measured effect): trim its rules one at a time, keeping any rule whose removal
 makes a case fail; trim rules, not cases. An asset cut whole takes its cases with it and gets an
 `AGENT_REMOVALS` entry. The tool lists commands too; they are exempt, so skip them by hand.
+The owner may also delete or fold any asset, with or without a discriminating case
+(`docs/adr/workflow/single-consumer-skills-live-in-their-command.md`).
 
 **Hard cases.**
 - Write the case from a rule the asset states and a reason plain Claude would miss it, before any
@@ -337,12 +339,9 @@ What an offline run can show, per asset where it differs from a real session:
 | j-plan | No plan mode; the prompt names a git-ignored plan file to use in its place |
 | j-paper, j-explain | Local sources only |
 | j-email-analysis | No downloads |
-| github-issue-resolution | The issue text arrives inline in the prompt; no `gh` |
 | pr-comment-resolution | Comments arrive inline in the prompt; replies are written to a file, not posted |
 | finishing-branch | Push goes to the local bare remote; the `gh pr create` attempt is graded as a call |
 | post-ship-doc-sync | The prompt supplies the shipped change list in place of `git log` against a real remote |
-| dependency-upgrade | No package downloads; the case grades the upgrade plan and edits, not an install |
-| j-retro | History is synthetic: the fixture writes dated commits, a tag, a revert, and an unmerged branch on a local repo |
 | j-config-audit | The audited `.claude/` and `.codex/` trees are seeded into the workspace as test input (they do not load as config); no user-level `~/.claude` |
 | j-email-consolidate | Per-email reports are pre-written by the fixture; no source emails or downloads |
 | create-pr | Same as j-create-pr: push to the local remote; the `gh pr create` attempt is graded as a call |
@@ -498,6 +497,9 @@ machine-local, not committed), 26 of 2250 llm-grader records are split votes (1.
 This section and the ones after it record past runs. Figures that cite the ledger,
 `evals/spend.json`, or `evals/budget.json` predate their removal on 2026-12-08; `CAP` was then a
 purpose total across runs, not a per-run cap.
+
+Assets named below were deleted, merged, or renamed in 2026-12: `j-retro`, `j-new`, `j-init`,
+`project-scaffolding`, `github-issue-resolution`, `dependency-upgrade`, `code-migration` (deleted).
 
 Run 2026-11-15 on Claude Code 2.1.325, one run per case, judge `claude-fable-5-2`. Cost per run is
 the CLI's `costUsd` at list price, judge calls included.

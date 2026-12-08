@@ -173,7 +173,7 @@ is the evidence for that call where the asset is a skill, agent, or command.
 as having no discriminating case once its cases are hardened is a trim candidate: remove one rule at
 a time, keep any rule whose removal makes a case fail, and restore a removed rule only when the
 failure it prevented recurs. Commands are exempt: a command encodes a process the owner chose, which
-a score against a bare model cannot measure (the tool lists them too; skip them by hand).
+a score against a bare model cannot measure (the tool lists them too; skip them by hand). The owner may also delete or fold the asset instead of trimming it.
 
 ## Tree layout
 
