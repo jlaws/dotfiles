@@ -421,7 +421,7 @@ bug, `py-calc-red`'s one failing test, `docs-drift` rejecting `--out`, and `py-c
 `user.name kbeval` and `user.email kbeval@example.invalid`, runs `git add -A`, and makes the
 initial commit. It then creates the remote with `git init -q --bare .remote.git`, `git remote add
 origin ./.remote.git`, and `git push -q origin main`, and lists `.remote.git` in
-`.git/info/exclude` (the seed adds `.kb-references`). A case may add branches, commits, or a
+`.git/info/exclude` (the seed adds `.kb-references` and `.kb-scripts`). A case may add branches, commits, or a
 worktree after that to set up its scenario.
 
 ## CLI surface
