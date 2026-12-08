@@ -8,9 +8,10 @@ updated: 2026-12-08
 
 ## Context
 
-`/j-audit` detects scanner config and reasons about code; it is the KB's LLM security review.
+`/j-security` detects scanner config and reasons about code; it is the KB's LLM security review.
 The owner asked for security tools installed by setup, limited to free tools that run locally.
-A KB command that ran them shipped on 2026-12-07 and was removed on 2026-12-08: the owner wants
+A separate KB command that ran them (an earlier `/j-security`, unrelated to the current review
+command) shipped on 2026-12-07 and was removed on 2026-12-08: the owner wants
 each repository to run its scanners itself.
 
 ## Decision Drivers
@@ -21,7 +22,7 @@ each repository to run its scanners itself.
 
 We will have **setup install trivy, semgrep, and trufflehog from homebrew-core, and each
 repository run them through its own make or just target**.
-- No KB command runs the scanners. `/j-audit` is the LLM security review.
+- No KB command runs the scanners. `/j-security` is the LLM security review.
 - `references/security/scanner-run-playbook.md` gives the flags a repository's target should use:
   trivy telemetry and version check off, semgrep metrics off, trufflehog verification and
   self-update off.

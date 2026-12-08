@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Skill
-input_match: '"skill"\s*:\s*"(?:kb:)?j-audit"'
+input_match: '"skill"\s*:\s*"(?:kb:)?j-security"'
 min: 0
 max: 0
 ---

@@ -84,7 +84,7 @@ and pass.
   | Reference | Pasted into | Pinned by |
   |---|---|---|
   | `workflow/existing-code-discipline.md` | `.agents/skills/cmd-j-review/SKILL.md` | `test_existing_code_discipline_is_one_document_in_every_tree`, section set **and** body |
-  | `security/security-analysis.md` | `.agents/skills/cmd-j-audit/SKILL.md` | nothing |
+  | `security/security-analysis.md` | `.agents/skills/cmd-j-security/SKILL.md` | nothing |
   | `research/output-template.md` | `.agents/skills/cmd-j-paper-analysis/SKILL.md` | nothing |
 
   The last two are a known gap, not a claim of coverage. They re-express their source rather than

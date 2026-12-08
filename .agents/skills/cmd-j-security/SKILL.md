@@ -1,6 +1,6 @@
 ---
-name: cmd-j-audit
-description: "Use when invoking the j-audit workflow."
+name: cmd-j-security
+description: "Use when invoking the j-security workflow."
 ---
 
 # Security Audit
