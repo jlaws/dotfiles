@@ -134,8 +134,8 @@ MID_PR_PAUSE_PHRASES = (
 )
 
 ACTIVE_PLAN_CONSUMERS = (
-    REPO / ".agents" / "skills" / "cmd-j-diff-review" / "SKILL.md",
-    REPO / ".gemini" / "antigravity-cli" / "skills" / "j-diff-review" / "SKILL.md",
+    REPO / ".agents" / "skills" / "cmd-j-review" / "SKILL.md",
+    REPO / ".gemini" / "antigravity-cli" / "skills" / "j-review" / "SKILL.md",
 )
 
 # A worktree carries no uncommitted changes and branches from a start point the agent did not pick,
@@ -201,10 +201,10 @@ LADDER_CONSUMERS = (
     REPO / ".agents" / "skills" / "code-quality" / "SKILL.md",
     REPO / ".gemini" / "antigravity-cli" / "skills" / "code-quality" / "SKILL.md",
     REPO / ".claude" / "agents" / "code-reviewer.md",
-    REPO / ".claude" / "commands" / "j-diff-review.md",
-    REPO / ".agents" / "skills" / "cmd-j-diff-review" / "SKILL.md",
+    REPO / ".claude" / "commands" / "j-review.md",
+    REPO / ".agents" / "skills" / "cmd-j-review" / "SKILL.md",
     REPO / ".gemini" / "config" / "agents" / "code-reviewer.md",
-    REPO / ".gemini" / "antigravity-cli" / "skills" / "j-diff-review" / "SKILL.md",
+    REPO / ".gemini" / "antigravity-cli" / "skills" / "j-review" / "SKILL.md",
 )
 
 # Banning one lead-in sentence does not detect a restatement -- reword the lead-in and the rungs
@@ -250,10 +250,10 @@ SIMPLIFIED_SANCTION_SURFACES = (
     REPO / ".agents" / "skills" / "code-quality" / "SKILL.md",
     REPO / ".gemini" / "antigravity-cli" / "skills" / "code-quality" / "SKILL.md",
     REPO / ".claude" / "agents" / "code-reviewer.md",
-    REPO / ".claude" / "commands" / "j-diff-review.md",
-    REPO / ".agents" / "skills" / "cmd-j-diff-review" / "SKILL.md",
+    REPO / ".claude" / "commands" / "j-review.md",
+    REPO / ".agents" / "skills" / "cmd-j-review" / "SKILL.md",
     REPO / ".gemini" / "config" / "agents" / "code-reviewer.md",
-    REPO / ".gemini" / "antigravity-cli" / "skills" / "j-diff-review" / "SKILL.md",
+    REPO / ".gemini" / "antigravity-cli" / "skills" / "j-review" / "SKILL.md",
 )
 
 # The unconditional form of this rule ("prefer bullets, tables, and code over prose") was measured
@@ -358,9 +358,9 @@ WORKTREE_POINTERS = (
 
 # Review dispatch hands each agent the HEAD SHA it should be sitting on.
 DIFF_REVIEW_DISPATCHERS = (
-    REPO / ".claude" / "commands" / "j-diff-review.md",
-    REPO / ".agents" / "skills" / "cmd-j-diff-review" / "SKILL.md",
-    REPO / ".gemini" / "antigravity-cli" / "skills" / "j-diff-review" / "SKILL.md",
+    REPO / ".claude" / "commands" / "j-review.md",
+    REPO / ".agents" / "skills" / "cmd-j-review" / "SKILL.md",
+    REPO / ".gemini" / "antigravity-cli" / "skills" / "j-review" / "SKILL.md",
 )
 
 # The conventions perspective reads the repository's rules from the base ref, in every tree.
@@ -467,7 +467,7 @@ WRITING_PLANS_SKILLS = tuple(p for p in PLAN_WORKFLOW_SKILLS if p.parent.name ==
 
 CODE_REVIEW_PR_SIZE_SURFACES = (
     *(root / "code-review-patterns" / "SKILL.md" for root in SKILL_TREE_ROOTS),
-    REPO / ".agents" / "skills" / "cmd-j-diff-review" / "SKILL.md",
+    REPO / ".agents" / "skills" / "cmd-j-review" / "SKILL.md",
 )
 
 # Local `main` can trail the remote, which makes a squash absorb commits that already landed.
@@ -1336,7 +1336,7 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         ):
             body = path.read_text(encoding="utf-8")
             with self.subTest(path=path.relative_to(REPO)):
-                self.assertIn("j-diff-review", body)
+                self.assertRegex(body, r"(?<![\w-])(?:cmd-)?j-review(?![\w-])")
                 self.assertNotIn("Load `finishing-branch` skill and follow it", body)
                 self.assertNotIn("Final Whole-Branch Review", body)
         for path in EXECUTION_CLOSE_OWNERS:
@@ -1578,7 +1578,7 @@ class AgentConfigArchitectureTests(unittest.TestCase):
                     )
                 checked += 1
         self.assertGreater(checked, 0, "no code-review-patterns copies compared; check is vacuous")
-        command = REPO / ".agents" / "skills" / "cmd-j-diff-review" / "SKILL.md"
+        command = REPO / ".agents" / "skills" / "cmd-j-review" / "SKILL.md"
         self.assertIn("Disposition Ladder", command.read_text(encoding="utf-8"))
 
     def test_branch_workflows_resolve_their_base_through_the_remote(self):
@@ -2853,7 +2853,7 @@ class AgentConfigArchitectureTests(unittest.TestCase):
             REPO / ".codex" / "agents" / "create-pr.toml",
             REPO / ".gemini" / "config" / "agents" / "create-pr.md",
         )
-        diff_review = (REPO / ".agents" / "skills" / "cmd-j-diff-review" / "SKILL.md",)
+        diff_review = (REPO / ".agents" / "skills" / "cmd-j-review" / "SKILL.md",)
         self._assert_all_contain((*skills, *agents, *diff_review), "Merge Danger")
 
     def test_security_findings_carry_a_state(self):

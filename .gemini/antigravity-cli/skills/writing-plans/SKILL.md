@@ -275,7 +275,7 @@ there is no mode to ask about. Before approval, stop at:
 Plan saved to `<plan-file-path>`. Execute it with /j-execute-plan.
 ```
 
-Each PR boundary's phases run to green, then `/j-diff-review` fixes what it finds and opens the PR. The executor merges each PR and continues with `/j-next` until the plan is complete,
+Each PR boundary's phases run to green, then `/j-review` fixes what it finds and opens the PR. The executor merges each PR and continues with `/j-next` until the plan is complete,
 then summarizes all changes with every PR link.
 
 ## Common Mistakes

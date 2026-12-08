@@ -1,6 +1,6 @@
 ---
-name: cmd-j-diff-review
-description: "Use when invoking the j-diff-review workflow."
+name: cmd-j-review
+description: "Use when invoking the j-review workflow."
 ---
 
 # Diff Review

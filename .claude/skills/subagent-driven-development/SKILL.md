@@ -49,7 +49,7 @@ For each task in order:
 
 ### Step 2: Close the Boundary
 
-After all tasks, close the boundary as `executing-plans` Step 5 does: /j-diff-review reviews the whole
+After all tasks, close the boundary as `executing-plans` Step 5 does: /j-review reviews the whole
 branch, then opens the PR. Dispatch one fix subagent with all rung-1 findings, not one per finding; it commits each fix on its own, the
 orchestrator verifies each commit, and the two-attempt rule counts per finding. The ladder's two-attempt rule governs these fixes, not Step 1.6's
 two-round stop. Then load `executing-plans` and follow its Merge and Continue from that report onward.
@@ -110,4 +110,4 @@ Maintain the same living-document sections as `executing-plans`, in the plan fil
 **Receives plans from:** `writing-plans`
 **Alternative to:** `executing-plans` (inline mode); same ledger, different dispatch
 **Uses:** `verification-before-completion` for every verdict; `dispatching-parallel-agents` when independent tasks can run concurrently
-**Hands off to:** /j-diff-review after the last task; its Step 7 opens the PR; `executing-plans` Merge and Continue takes it from there
+**Hands off to:** /j-review after the last task; its Step 7 opens the PR; `executing-plans` Merge and Continue takes it from there
