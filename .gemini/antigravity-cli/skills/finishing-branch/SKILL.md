@@ -83,7 +83,7 @@ EOF
 
 Write a real body: never `--fill`. Report the PR URL. If in a worktree, keep it; the user may need it for PR revisions.
 
-Then stop. Do not merge the PR, and do not start the next work item; the branch is now waiting on review.
+Then stop. Do not merge the PR or start the next work item here; the branch waits on review unless a plan run merges it afterwards (`executing-plans`, Merge and Continue).
 
 ## Other Outcomes
 

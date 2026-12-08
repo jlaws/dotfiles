@@ -389,6 +389,21 @@ J_NEXT_COMMANDS = (
     REPO / ".gemini" / "antigravity-cli" / "skills" / "j-next" / "SKILL.md",
 )
 
+EXECUTING_PLANS_SKILLS = tuple(root / "executing-plans" / "SKILL.md" for root in SKILL_TREE_ROOTS)
+SDD_SKILLS = tuple(root / "subagent-driven-development" / "SKILL.md" for root in SKILL_TREE_ROOTS)
+FINISHING_BRANCH_SKILLS = tuple(root / "finishing-branch" / "SKILL.md" for root in SKILL_TREE_ROOTS)
+
+EXECUTE_PLAN_COMMANDS = (
+    REPO / ".claude" / "commands" / "j-execute-plan.md",
+    REPO / ".agents" / "skills" / "cmd-j-execute-plan" / "SKILL.md",
+    REPO / ".gemini" / "antigravity-cli" / "skills" / "j-execute-plan" / "SKILL.md",
+)
+
+
+def _flat(path: Path) -> str:
+    return " ".join(path.read_text(encoding="utf-8").split())
+
+
 J_BRAINSTORM_COMMANDS = (
     REPO / ".claude" / "commands" / "j-brainstorm.md",
     REPO / ".agents" / "skills" / "cmd-j-brainstorm" / "SKILL.md",
@@ -1619,6 +1634,60 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         for path in (*PLAN_EXECUTION_CONSUMERS, *CLAUDE_PLAN_EXECUTION_COMMANDS):
             with self.subTest(path=path.relative_to(REPO)):
                 self.assertIn("blocking question", path.read_text())
+
+    def test_plan_execution_merges_each_pr_and_continues(self):
+        # A plan run merges each PR once its gate passes and moves on to the next part.
+        for path in EXECUTING_PLANS_SKILLS:
+            text = _flat(path)
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("Merge and Continue", text)
+                self.assertIn("gh pr checks", text)
+                self.assertIn("gh pr merge <n> --squash --delete-branch --match-head-commit", text)
+                self.assertIn("MERGED", text)
+                self.assertIn("Do not stop until the entire plan is complete", text)
+                self.assertIn("summarize all changes", text)
+        for path in SDD_SKILLS:
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("Merge and Continue", _flat(path))
+
+    def test_only_executing_plans_merges(self):
+        # One owner merges; every other surface points at it and never bypasses protection.
+        for path in EXECUTING_PLANS_SKILLS:
+            text = _flat(path)
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("Never pass `--admin`", text)
+                self.assertEqual(text.count("--admin"), 1)
+        for path in (
+            *SDD_SKILLS,
+            *FINISHING_BRANCH_SKILLS,
+            *DIFF_REVIEW_DISPATCHERS,
+            *J_NEXT_COMMANDS,
+            *EXECUTE_PLAN_COMMANDS,
+            *WRITING_PLANS_SKILLS,
+        ):
+            text = _flat(path)
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertNotIn("gh pr merge", text)
+                self.assertNotIn("--admin", text)
+        for path in FINISHING_BRANCH_SKILLS:
+            text = _flat(path)
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("Do not merge the PR", text)
+                self.assertIn("Merge and Continue", text)
+
+    def test_merge_gate_stops_on_serious_findings(self):
+        # The merge gate leaves the PR open on a block, a FAIL, or a serious unresolved item.
+        for path in EXECUTING_PLANS_SKILLS:
+            text = _flat(path)
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("BLOCKED", text)
+                self.assertIn("Critical or High", text)
+                self.assertIn("failed twice", text)
+                raw = path.read_text(encoding="utf-8")
+                start = raw.index("## When to Stop and Ask")
+                end = raw.find("\n## ", start + 1)
+                section = raw[start:] if end == -1 else raw[start:end]
+                self.assertIn("Merge and Continue", " ".join(section.split()))
 
     def test_plan_execution_mode_is_chosen_not_asked(self):
         # The executor picks inline or subagent mode from the plan; one section owns the rule.
