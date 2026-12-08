@@ -43,6 +43,15 @@ class RunnerTests(unittest.TestCase):
         result = Runner().run(["false"], check=False)
         self.assertNotEqual(result.returncode, 0)
 
+    def test_missing_executable_without_check_returns_127(self):
+        result = Runner().run(["macos-setup-no-such-command"], capture=True, check=False)
+        self.assertEqual(result.returncode, 127)
+        self.assertIn("macos-setup-no-such-command", result.stderr)
+
+    def test_missing_executable_with_check_still_raises(self):
+        with self.assertRaises(FileNotFoundError):
+            Runner().run(["macos-setup-no-such-command"], check=True)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -50,17 +50,25 @@ class Runner:
             argv: Command and arguments.
             sudo: Prefix the command with ``sudo``.
             capture: Capture stdout/stderr instead of inheriting the terminal.
-            check: Raise :class:`subprocess.CalledProcessError` on a nonzero exit.
+            check: Raise :class:`subprocess.CalledProcessError` on a nonzero exit, and
+                :class:`FileNotFoundError` when the executable is missing. With ``check=False``
+                a missing executable returns exit 127 (the shell's "command not found").
         """
         full = build_argv(argv, sudo=sudo)
         _LOG.debug("run: %s", " ".join(full))
-        proc = subprocess.run(
-            full,
-            check=False,
-            text=True,
-            stdout=subprocess.PIPE if capture else None,
-            stderr=subprocess.PIPE if capture else None,
-        )
+        try:
+            proc = subprocess.run(
+                full,
+                check=False,
+                text=True,
+                stdout=subprocess.PIPE if capture else None,
+                stderr=subprocess.PIPE if capture else None,
+            )
+        except FileNotFoundError as exc:
+            if check:
+                raise
+            _LOG.debug("exit 127 (not found): %s", " ".join(full))
+            return CompletedResult(127, "", str(exc))
         _LOG.debug("exit %d: %s", proc.returncode, " ".join(full))
         result = CompletedResult(proc.returncode, proc.stdout or "", proc.stderr or "")
         if check and proc.returncode != 0:

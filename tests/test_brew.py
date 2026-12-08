@@ -196,7 +196,7 @@ class InstallPackagesTests(unittest.TestCase):
 
 def _no_rustup(argv):
     if argv == ["rustup", "--version"]:
-        return CompletedResult(1, "", "command not found: rustup")
+        return CompletedResult(127, "", "[Errno 2] No such file or directory: 'rustup'")
     return None
 
 
