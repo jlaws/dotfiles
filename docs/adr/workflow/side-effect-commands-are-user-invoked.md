@@ -22,7 +22,7 @@ failed before the first turn with "The 'gpt-6.1-sol' model is not supported when
 ChatGPT account", so no run reached a skill; the hidden-target condition was not run. The source
 evidence above stands alone.
 
-j-security was added on 2026-12-07: it downloads from the network, and nothing chains into it.
+A command that downloads from the network, and that nothing chains into, is user-invoked too; j-security is one.
 
 ## Decision Drivers
 * **Must not break observed flows**: commands the model or a skill invokes stay invocable
