@@ -194,7 +194,7 @@ gh pr view --json number,url,state
 End the run with one report: the Step 5 verdict; fixes with their commit SHAs; filed entries (path,
 issue link, or ID) and any unfiled ones; decisions you need from the user; and whether another PR remains. For that last item, if this session is executing a plan (the path the execute-plan or next command resolved, under
 `scratchpad/plans/` or `${TMPDIR:-/tmp}/j-plan/<repo-id>/`), read its PR Boundaries and `## Progress`: name the next boundary and
-its phases and say /j-next starts it once this PR merges, or say the plan is complete. With no active
+its phases and say the plan run merges this PR and starts it with /j-next, or say the plan is complete. With no active
 plan, say so; do not search for one. Put the PR URL on the last line. This is unconditional: a run that
 fixed nothing still ends with the link.
 

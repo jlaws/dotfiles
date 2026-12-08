@@ -128,9 +128,9 @@ Extend an existing benchmark where one covers the surface; add a new one where n
 
 ### PR Boundaries
 
-One commit per phase. Every unit of plan work ends in a pull request, opened automatically once its phases pass their gates and the diff review closes the boundary - the executor does not stop to ask whether to open one. An opened PR is a stop point: no side work until review.
+One commit per phase. Every unit of plan work ends in a pull request, opened automatically once its phases pass their gates and the diff review closes the boundary - the executor does not stop to ask whether to open one. The executor then merges it and starts the next boundary (`executing-plans`, Merge and Continue).
 
-**Size each PR for review.** Target about 3-5k changed lines per PR (insertions plus deletions, tests and docs included, generated files and lockfiles excluded); that is the ideal, not a hard requirement. A plan that fits one such PR ships as one PR. A larger plan splits at phase boundaries into PRs that are each independently shippable, and the plan states each PR's estimated changed lines. Each PR must land the tree in a valid state: its doc updates and its code updates ship together, so `post-ship-doc-sync` and a diff review find nothing stale. After each PR, **wait for review** before starting the next.
+**Size each PR for review.** Target about 3-5k changed lines per PR (insertions plus deletions, tests and docs included, generated files and lockfiles excluded); that is the ideal, not a hard requirement. A plan that fits one such PR ships as one PR. A larger plan splits at phase boundaries into PRs that are each independently shippable, and the plan states each PR's estimated changed lines. Each PR must land the tree in a valid state: its doc updates and its code updates ship together, so `post-ship-doc-sync` and a diff review find nothing stale. Each PR merges before the next boundary starts.
 
 Between PRs, reset to a clean slate:
 
@@ -234,7 +234,7 @@ git commit -m "feat: add specific feature"
 - **Documentation task** - if the change alters public surface or documented behavior, include an explicit doc-update task; don't leave docs implicit. See `documentation-validation`.
 - **Phase skeleton** - Phase 1 branch hygiene then docs, Phases 2..N-1 TDD, Phase N validation gate.
 - **Stated validation gate** - the benchmark and gate command, or an explicit N/A with a reason.
-- **Stated PR boundaries** - one PR, or which phases map to which PR with a review wait between, each with its estimated changed lines.
+- **Stated PR boundaries** - one PR, or which phases map to which PR each merged before the next starts, each with its estimated changed lines.
 - **Bare minimum scope** - do the bare minimum the spec requires, no more. Plan no feature, capability,
   option, or abstraction it did not ask for; solve the original problem as concisely as possible. This
   limits scope, never quality: docs, tests, and the validation gate stay
@@ -274,8 +274,8 @@ there is no mode to ask about. Before approval, stop at:
 Plan saved to `<plan-file-path>`. Execute it with /j-execute-plan.
 ```
 
-Each PR boundary's phases run to green, then `/j-diff-review` fixes what it finds and opens the PR. Where a plan spans several PRs, `/j-next`
-picks up the next boundary once the previous one merges.
+Each PR boundary's phases run to green, then `/j-diff-review` fixes what it finds and opens the PR. The executor merges each PR and continues with `/j-next` until the plan is complete,
+then summarizes all changes with every PR link.
 
 ## Common Mistakes
 

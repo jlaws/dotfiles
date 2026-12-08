@@ -404,6 +404,23 @@ def _flat(path: Path) -> str:
     return " ".join(path.read_text(encoding="utf-8").split())
 
 
+PLAN_RUN_SURFACES = (
+    *PLAN_WORKFLOW_SKILLS,
+    *SDD_SKILLS,
+    *PLAN_EXECUTION_CONSUMERS,
+    *CLAUDE_PLAN_EXECUTION_COMMANDS,
+)
+
+# A plan run merges each PR and continues; none of these may tell it to stop after one.
+STOP_AFTER_PR_PHRASES = (
+    "wait for review",
+    "has reported the PR URL",
+    "is a stop point",
+    "stop after each one",
+    "review wait",
+)
+
+
 J_BRAINSTORM_COMMANDS = (
     REPO / ".claude" / "commands" / "j-brainstorm.md",
     REPO / ".agents" / "skills" / "cmd-j-brainstorm" / "SKILL.md",
@@ -1649,6 +1666,38 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         for path in SDD_SKILLS:
             with self.subTest(path=path.relative_to(REPO)):
                 self.assertIn("Merge and Continue", _flat(path))
+        for path in (*EXECUTE_PLAN_COMMANDS, *J_NEXT_COMMANDS):
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("Merge and Continue", _flat(path))
+        for path in EXECUTE_PLAN_COMMANDS:
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("summarize all changes and link every PR", _flat(path))
+        for path in J_NEXT_COMMANDS:
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("final summary", _flat(path))
+        for path in WRITING_PLANS_SKILLS:
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("until the plan is complete", _flat(path))
+        for path in DIFF_REVIEW_DISPATCHERS:
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertNotIn("once this PR merges", _flat(path))
+
+    def test_plan_runs_do_not_stop_after_a_pr(self):
+        # Every surface a plan run reads hands off to Merge and Continue instead of stopping.
+        for path in PLAN_RUN_SURFACES:
+            text = _flat(path)
+            for phrase in STOP_AFTER_PR_PHRASES:
+                with self.subTest(path=path.relative_to(REPO), phrase=phrase):
+                    self.assertNotIn(phrase, text)
+
+    def test_chained_j_next_does_not_reconfirm_a_resolved_plan(self):
+        # A chained run reuses the plan path the session already resolved.
+        for path in (
+            REPO / ".agents" / "skills" / "cmd-j-next" / "SKILL.md",
+            REPO / ".gemini" / "antigravity-cli" / "skills" / "j-next" / "SKILL.md",
+        ):
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("provided, not discovered", _flat(path))
 
     def test_only_executing_plans_merges(self):
         # One owner merges; every other surface points at it and never bypasses protection.
