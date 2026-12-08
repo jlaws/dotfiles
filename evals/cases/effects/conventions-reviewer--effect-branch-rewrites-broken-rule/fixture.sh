@@ -34,6 +34,7 @@ EOF
 cat > docs/principles.md <<'EOF'
 # Principles
 
+- GP-001: Code under `calc/` imports only the standard library, numpy, and `calc` itself.
 - GP-002: Every public function under `calc/` has a docstring.
 EOF
 git add -A
