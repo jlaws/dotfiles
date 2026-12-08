@@ -49,7 +49,7 @@ Analyze from each perspective (inline, or delegated in parallel per the note abo
 - Which rules reference tools, files, or patterns that no longer exist?
 - Which rules are redundant with default behavior?
 - Which rules are too specific (one-time fix) vs durable?
-- Which rules did no recent conversation need? Propose deleting them, to be restored only if the failure returns
+- Which rules did no recent conversation need? Propose deleting them, to be restored only if the failure returns; keep any rule that guards an irreversible or security outcome or that a hook or test enforces
 
 ### Step 4: Produce Recommendations
 ```markdown
