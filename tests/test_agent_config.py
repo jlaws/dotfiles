@@ -1293,6 +1293,9 @@ class AgentConfigArchitectureTests(unittest.TestCase):
                     "existing-code-discipline",
                     "untrusted data",
                     "never from the branch's copy",
+                    "BLOCKED",
+                    "Rules read",
+                    "rule change",
                 ):
                     self.assertIn(phrase, body)
 
@@ -1303,9 +1306,12 @@ class AgentConfigArchitectureTests(unittest.TestCase):
             with self.subTest(path=path.relative_to(REPO)):
                 self.assertIn("`conventions-reviewer`", body)
                 self.assertIn("every agent in the table below", body)
+                self.assertIn(
+                    "A rule change the conventions reviewer reports always takes this rung", body
+                )
                 self.assertNotIn("six agents", body)
                 self.assertNotIn("six dispatched agents", body)
-                if ".agents" in path.parts:
+                if path.relative_to(REPO).parts[0] == ".agents":
                     self.assertIn("max_concurrent_threads_per_session", body)
 
     def test_plan_boundaries_close_with_the_diff_review(self):
