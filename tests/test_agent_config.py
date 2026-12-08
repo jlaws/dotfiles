@@ -46,6 +46,7 @@ TREE_SCRIPT_PATH = re.compile(
     r"(\.(?:claude|codex|agents|gemini)/[A-Za-z0-9._/-]*?\.(?:py|sh|mjs|js))"
     r"(?![A-Za-z0-9])"
 )
+SKILL_DIR_SCRIPT_PATH = re.compile(r"\$\{CLAUDE_SKILL_DIR\}/([\w./-]+\.(?:py|sh|mjs|js))")
 TREE_ROOTS = (".claude", ".codex", ".agents", ".gemini")
 CODE_SPAN = re.compile(r"(`+).+?\1")
 TABLE_PLACEHOLDER = re.compile(r"\|\s*--\s*(?=\|)")
@@ -2023,8 +2024,16 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         )
 
         # `${CLAUDE_SKILL_DIR}` resolves to the skill's own folder, and Claude Code substitutes it
-        # only in a Claude skill. No other file in the agent trees may carry the token, where it
-        # would reach the reader unsubstituted.
+        # only in a Claude skill. A prefixed path must name a file that skill ships, and no other
+        # file in the agent trees may carry the token, where it would reach the reader
+        # unsubstituted. No skill uses the form today, so there is no positive control.
+        for skill in sorted((REPO / ".claude" / "skills").glob("*/SKILL.md")):
+            for claimed in SKILL_DIR_SCRIPT_PATH.findall(skill.read_text(encoding="utf-8")):
+                if not (skill.parent / claimed).is_file():
+                    missing.append(f"{skill.relative_to(REPO)}: ${{CLAUDE_SKILL_DIR}}/{claimed}")
+        self.assertEqual(
+            missing, [], "skills name scripts they do not ship:\n" + "\n".join(missing)
+        )
         stray = [
             name
             for name in tracked
