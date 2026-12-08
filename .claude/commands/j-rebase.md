@@ -1,6 +1,6 @@
 ---
 name: j-rebase
-description: "Squash a branch to one commit, rebase onto latest origin/main, verify the conflict resolutions with targeted tests, and force-push to the open PR. Use when an open PR needs to be refreshed against main. Do NOT use on main/master, or before a PR exists (use /j-create-pr)."
+description: "Squash a branch to one commit, rebase onto origin/main, verify conflict resolutions, and force-push to its open PR. Use when an open PR needs refreshing against main."
 argument-hint: "[squash commit message]"
 ---
 

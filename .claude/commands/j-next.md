@@ -1,6 +1,6 @@
 ---
 name: j-next
-description: "Advance a multi-PR plan to its next part - confirm the last part landed in origin/main, branch fresh off main, execute the next phases, open the PR, then merge it and continue until the plan is complete. Use after an earlier PR from the plan was merged. Do NOT use for a plan's first PR (use /j-execute-plan) or to refresh an already-open PR (use /j-rebase)."
+description: "Advance a multi-PR plan: confirm the last PR landed, branch off main, execute the next phases, open the PR. Use when an earlier PR from the plan has merged."
 argument-hint: "[path to plan file]"
 ---
 

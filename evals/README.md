@@ -360,11 +360,16 @@ Absolute scores differ from a real session in these ways; comparisons within the
   `./.kb-scripts/`, and the stager rewrites `~/.claude/scripts/` citations to it.
 - Asset names carry the `kb:` namespace.
 - No settings or hooks load.
-- The skill listing runs at Claude Code's default budget (about 1% of context), while the owner's
-  sessions set `skillListingBudgetFraction` to 0.03. `claude plugin eval` 2.1.339 loads no user or
-  project settings and has no settings flag, so trigger cases can under-fire against real use. On
-  2026-12-08, passing `SLASH_COMMAND_TOOL_CHAR_BUDGET=60000` through the environment made no
-  measurable difference: `j-execute-plan--trigger-should-saved-plan` and
+- The skill listing runs at Claude Code's default budget (about 1% of context); `claude plugin
+  eval` 2.1.339 loads no user or project settings and has no settings flag. The listing fits that
+  budget by test: `tests/test_agent_config.py` holds the names and descriptions of model-invocable
+  `.claude` skills and commands under `SKILL_LISTING_CEILING_CHARS`
+  (`docs/adr/context-efficiency/skill-listing-stays-under-the-default-budget.md`). In the sandbox
+  names carry a `kb:` prefix, and user-only commands are absent from the listing. Command
+  descriptions were shortened to fit on 2026-12-08, so the next baseline's trigger recall is not
+  comparable with 2026-12. On 2026-12-08, before that change, passing
+  `SLASH_COMMAND_TOOL_CHAR_BUDGET=60000` through the environment made no measurable difference:
+  `j-execute-plan--trigger-should-saved-plan` and
   `code-agent-meta-patterns--trigger-should-claudemd-layers` fired 2 of 6 with it and 2 of 6
   without it (one run each, Sonnet).
 - Bash runs under the OS sandbox.

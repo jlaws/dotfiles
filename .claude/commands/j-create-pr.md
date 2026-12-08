@@ -1,6 +1,6 @@
 ---
 name: j-create-pr
-description: "Automate PR workflow: stage, commit, branch, push, and open a GitHub PR. Use when ready to submit changes for review. Do NOT use if changes are incomplete (finish implementation first)."
+description: "Stage, commit, branch, push, and open a GitHub PR. Use when changes are complete and ready to submit for review."
 argument-hint: "<description of changes>"
 effort: low
 ---

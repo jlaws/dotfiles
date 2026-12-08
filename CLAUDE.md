@@ -128,3 +128,7 @@ dotfiles/
   each carries a byte ceiling in `tests/test_agent_config.py` (`ALWAYS_LOADED_CEILINGS`). Bump it
   deliberately when you add a documented rule; do not bump it for phrasing creep. These three hold
   pointers, never restatements — guidance belongs in a skill or reference that loads on demand
+- Model-invocable `.claude` skill and command names and descriptions share Claude Code's listing
+  budget; `tests/test_agent_config.py` pins the total (`SKILL_LISTING_CEILING_CHARS`). Bump it
+  deliberately. A changed command description passes the trim gate in
+  `docs/adr/context-efficiency/skill-listing-stays-under-the-default-budget.md` first.

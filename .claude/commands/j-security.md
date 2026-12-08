@@ -1,6 +1,6 @@
 ---
 name: j-security
-description: "Security threat model and vulnerability scan: STRIDE analysis, SAST patterns, and compliance mapping. Use when reviewing code for vulnerabilities, conducting threat modeling, or mapping compliance controls. Do NOT use for quick security questions (ask directly instead)."
+description: "Security threat model and vulnerability review: STRIDE, SAST patterns, compliance mapping. Use when reviewing code for vulnerabilities or threat modeling a design."
 argument-hint: "<target-path-or-scope>"
 ---
 

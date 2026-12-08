@@ -1,6 +1,6 @@
 ---
 name: j-paper
-description: "LaTeX research paper consultation: templates, section editing, compile + log analysis, source research, citation integration, submission readiness, and rebuttals. Use when scaffolding a new paper, updating sections, debugging build errors, integrating cited sources, preparing a venue submission, or answering reviewers. Do NOT use for general LaTeX syntax questions (read ~/.claude/references/research/latex-paper-writing.md directly) or non-academic documents (use /j-docs)."
+description: "LaTeX research paper help: templates, section edits, build errors, citations, submission checks, rebuttals. Use when writing, compiling, or submitting an academic paper."
 argument-hint: "<task: e.g., 'init neurips template', 'compile and fix errors', 'add citation for <url>', 'check page limit', 'draft rebuttal for reviews.md'>"
 ---
 
