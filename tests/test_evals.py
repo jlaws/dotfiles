@@ -3241,6 +3241,17 @@ class OrchestratePlanTests(OrchestrateTests):
         self.assertTrue(all(cap <= 40.0 for cap in caps))
         self.assertLess(caps[-1], caps[0])
 
+    def test_smoke_fails_loudly_when_the_reserve_fills_the_run_cap(self):
+        cli = FakeCli(lambda args: (result_doc({case_arg(args): [None]}, cost=0.1), 0, ""))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            status = korch.smoke(["demo-skill--trigger-should-rate"], cap_usd=1.0, jobs=2, cli=cli)
+        self.assertNotEqual(status, 0)
+        self.assertEqual(cli.calls, [])
+        self.assertIn("run cap $1.00", err.getvalue())
+        self.assertIn("in-flight reserve $1.00", err.getvalue())
+        self.assertIn("smallest cap that starts a batch is $1.01", err.getvalue())
+
 
 class EntryPointTests(OrchestrateTests):
     RUN_ARGS: ClassVar[list] = [

@@ -266,10 +266,19 @@ class _Batches:
         # CLAUDE.md, and harness.json.
         self.kb_digest = _tree_digest(self.plugin, skip_prefix="evals-")
 
+    def reserve(self, cases: int) -> float:
+        """Return the in-flight reserve for a batch of `cases`: one p95 per run that can overlap."""
+        return min(self.jobs, cases * self.runs) * self.p95
+
+    def smallest_cap(self, cases: int) -> float:
+        """Return the smallest run cap (USD, whole cents) that leaves this batch room to start."""
+        need = self.run_cap.spent + self.reserve(cases) + MIN_CAP_USD
+        return math.ceil(round(need * 100, 6)) / 100
+
     def cap(self, cases: int) -> Tuple[float, str]:
         """Return the batch cap and which limit bound it."""
         runs = cases * self.runs
-        reserve = min(self.jobs, runs) * self.p95
+        reserve = self.reserve(cases)
         allowance = runs * max(RUN_ALLOWANCE_P95S * self.p95, RUN_ALLOWANCE_FLOOR_USD)
         run_cap = self.run_cap
         limits = [
@@ -356,7 +365,11 @@ class _Batches:
             return VERSION_STOP, None
         cap, bound = self.cap(len(case_dirs))
         if cap < MIN_CAP_USD:
-            _err(f"cap: batch {label} not started; cap ${cap:.2f} is bound by {bound}")
+            _err(
+                f"cap: batch {label} not started; cap ${cap:.2f} is bound by {bound}; "
+                f"the smallest cap that starts a batch is "
+                f"${self.smallest_cap(len(case_dirs)):.2f} (or lower --jobs to shrink the reserve)"
+            )
             return 2, None
         out_dir = json_path.with_suffix("")
         out_dir.mkdir(parents=True, exist_ok=True)

@@ -145,7 +145,9 @@ Each batch's `--max-cost-usd` is the smaller of two limits:
 - A batch allowance of `cases x runs x max(10 x p95, $5)`.
 
 When the bound is under one cent the batch is not started (`cap: batch <label> not started; cap
-$<x> is bound by <limit>`) and the command exits 2. A batch charges its reported cost to the run
+$<x> is bound by <limit>; the smallest cap that starts a batch is $<y> (or lower --jobs to shrink
+the reserve)`) and the command exits 2 before any paid call. A cap at or below the reserve hits
+this on the first batch: `--cap-usd 1 --jobs 2` on one case reserves $1.00 and needs $1.01. A batch charges its reported cost to the run
 cap. A batch whose cost is unknown (an interrupt, an unreadable result, a cost that is missing,
 negative, or not a number, a key leak) charges its whole batch cap and says
 `<label>: cost unknown; counted the $<x> batch cap against the run cap`. A run that never loaded
