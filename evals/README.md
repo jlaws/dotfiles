@@ -319,7 +319,11 @@ the repo is public, and every input comes from the prompt or a fixture.
 below the coverage floor lint enforces: for a skill or a model-invocable command, one should-fire
 trigger, one near-miss trigger, and two effect cases; for a user-invoked command, one noauto trigger
 and two effect cases; for an agent, two effect cases. A dead case gets its grader read first.
-Near-miss and noauto trigger cases at 1.0 are guards.
+Near-miss and noauto trigger cases at 1.0 are guards. An asset that `make eval-headroom` still lists
+as `ASSET <asset> no discriminating case` once its cases are hardened is a trim candidate
+(`skill-audit`, No measured effect): trim its rules one at a time, keeping any rule whose removal
+makes a case fail; trim rules, not cases. An asset cut whole takes its cases with it and gets an
+`AGENT_REMOVALS` entry. The tool lists commands too; they are exempt, so skip them by hand.
 
 **Hard cases.**
 - Write the case from a rule the asset states and a reason plain Claude would miss it, before any
@@ -807,10 +811,11 @@ stores the graded file in `evidence`, so a failure can be read, not only counted
 **Verdict**: delete none; fix four assets and three graders; consult commands offer both their
 references and delegation.
 
-**Deletion.** No asset meets the skill-audit bar, "both unreferenced and unmentioned": every asset
-is referenced. 122 of 162 effect cases have delta 0 on both models and 111 score 1.0 in both arms
-on both models (2026-11-16 baseline): those cases have no headroom, which says nothing about the asset.
-Every negative asset delta is a one- or two-run flip at 3 runs per arm.
+**Deletion.** No asset is what skill-audit calls a strong removal candidate, "both unreferenced and
+unmentioned": every asset is referenced. 122 of 162 effect cases have delta 0 on both models and 111
+score 1.0 in both arms on both models (2026-11-16 baseline): those cases have no headroom, which
+says nothing about the asset. Every negative asset delta is a one- or two-run flip at 3 runs per
+arm. After hardening, an asset with no discriminating case is a trim candidate (Headroom policy).
 
 **Fixes.**
 
@@ -1048,9 +1053,9 @@ house convention.
 
 **Hardening.** Each asset that `make eval-headroom` lists as `ASSET <asset> no discriminating case`
 gains one new effect case tagged `extended`, written by the hard-case rules above. `j-paper` is
-exempt: it already had an `extended` case, unmeasured at the time of the audit. The 2026-12
-baseline measured every new case, and the list fell from 48 assets to 39; an asset still listed
-has its hard case and still shows no difference between the arms.
+exempt: it already had an `extended` case, unmeasured at the time of the audit. The 2026-12 baseline
+measured every new case, and the list fell from 48 assets to 39; an asset still listed has its hard
+case and still shows no difference between the arms, so it is a trim candidate (Headroom policy).
 
 **Reference-grounded cases.** Each consult command, and each agent that indexes a reference
 directory, gains one `extended` case whose answer comes from one reference file the asset lists,

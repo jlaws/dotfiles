@@ -169,6 +169,12 @@ get checked.
 merge, or index-fix candidate - decide which, rather than leaving it unreachable. The adoption report
 is the evidence for that call where the asset is a skill, agent, or command.
 
+**No measured effect.** Where the repository keeps evals, an asset that `make eval-headroom` lists
+as having no discriminating case once its cases are hardened is a trim candidate: remove one rule at
+a time, keep any rule whose removal makes a case fail, and restore a removed rule only when the
+failure it prevented recurs. Commands are exempt: a command encodes a process the owner chose, which
+a score against a bare model cannot measure (the tool lists them too; skip them by hand).
+
 ## Tree layout
 
 `.agents/` holds Codex workflow and `cmd-j-*` command skills plus the shared Codex and Antigravity

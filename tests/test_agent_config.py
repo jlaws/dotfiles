@@ -2882,6 +2882,73 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         )
         self._assert_all_contain(analysis, "do not search by title")
 
+    def _assert_flat_contains(self, paths, phrase):
+        for path in paths:
+            with self.subTest(path=str(path.relative_to(REPO)), phrase=phrase):
+                self.assertIn(phrase, _flat(path))
+
+    def test_permission_examples_use_no_dead_path_rules(self):
+        twins = tuple(
+            REPO / tree / "references" / "workflow" / "permission-management.md"
+            for tree in (".claude", ".agents")
+        )
+        for path in twins:
+            text = _flat(path)
+            for dead in ('"Write(', '"Grep(', '"Glob('):
+                with self.subTest(path=str(path.relative_to(REPO)), dead=dead):
+                    self.assertNotIn(dead, text)
+        for phrase in ("deny, then ask, then allow", "matches nothing"):
+            self._assert_flat_contains(twins, phrase)
+        settings = json.loads((REPO / ".claude" / "settings.json").read_text(encoding="utf-8"))
+        permissions = settings.get("permissions", {})
+        rules = [rule for key in ("allow", "ask", "deny") for rule in permissions.get(key, [])]
+        self.assertTrue(
+            rules, ".claude/settings.json has no permission rules; the check is vacuous"
+        )
+        dead = [rule for rule in rules if rule.startswith(("Write(", "Grep(", "Glob("))]
+        self.assertEqual(dead, [], f".claude/settings.json has dead path rules: {dead}")
+
+    def test_kb_harvest_rules_land_in_every_tree(self):
+        hooks = tuple(
+            REPO / tree / "references" / "workflow" / "hook-patterns.md"
+            for tree in (".claude", ".agents")
+        )
+        for phrase in ("stop_hook_active", "near-miss test", "Skips the permission prompt"):
+            self._assert_flat_contains(hooks, phrase)
+
+        def skill(name):
+            return tuple(root / name / "SKILL.md" for root in SKILL_TREE_ROOTS)
+
+        def command(name):
+            return (
+                REPO / ".claude" / "commands" / f"{name}.md",
+                REPO / ".agents" / "skills" / f"cmd-{name}" / "SKILL.md",
+                REPO / ".gemini" / "antigravity-cli" / "skills" / name / "SKILL.md",
+            )
+
+        create_pr = (
+            REPO / ".claude" / "agents" / "create-pr.md",
+            REPO / ".gemini" / "config" / "agents" / "create-pr.md",
+            REPO / ".codex" / "agents" / "create-pr.toml",
+        )
+        rows = (
+            (skill("dispatching-parallel-agents"), "Scoped checks per writer"),
+            (skill("writing-plans"), "Named mutations"),
+            (skill("code-review-patterns"), "Missed entry points"),
+            (skill("subagent-driven-development"), "reversible ambiguity"),
+            (skill("test-driven-development"), "mock the behavior away or restate the code"),
+            (skill("project-scaffolding"), "one per variant"),
+            (skill("config-security-audit"), "PERM-5"),
+            (create_pr, "left unstaged"),
+            (command("j-explain"), "headless browser"),
+            (skill("dispatching-parallel-agents"), "exit criteria, not steps"),
+            (skill("code-agent-meta-patterns"), "Rules outlive the model"),
+            (command("j-review-claudemd"), "two or more conversations"),
+            (skill("skill-audit"), "No measured effect"),
+        )
+        for paths, phrase in rows:
+            self._assert_flat_contains(paths, phrase)
+
     def test_ui_guidance_is_scoped_and_diagrams_accessible(self):
         def frontend(name):
             return tuple(

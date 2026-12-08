@@ -214,6 +214,7 @@ git commit -m "feat: add specific feature"
 - **Decisions, not transcripts** - signatures, test names with assertions, and the spec's values; never "add validation here". The bar is unambiguous, not complete: every step lets the implementer write exactly one reasonable thing.
 - **Exact commands** - with expected output, not "run the tests"
 - **TDD integration** - each task = failing test → verify fail → implement → verify pass
+- **Named mutations** - a task whose tests guard logic lists 2-4 specific wrong implementations its tests must reject (the change applied on create but not update; an unknown value accepted instead of refused). The implementer applies each as `test-driven-development` Proving a guard describes and reports the test that failed. An implementer left to choose its own mutations picks ones its tests already catch.
 - **Self-contained tasks** - each task can be understood and executed independently
 - **One commit per phase** - the phase's final task commits its work
 - **Idempotent steps** - every step safely re-runnable. `CREATE TABLE IF NOT EXISTS`, not `CREATE TABLE`. `mkdir -p`, not `mkdir`. If a step fails midway, re-running it from the top must not corrupt state.

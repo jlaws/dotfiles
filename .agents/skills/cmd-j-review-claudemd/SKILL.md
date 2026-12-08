@@ -43,11 +43,13 @@ Analyze from each perspective (inline, or delegated in parallel per the note abo
 - What corrections did the user make that aren't captured in CLAUDE.md?
 - What successful behaviors should be codified?
 - What edge cases caused confusion?
+- Propose a new rule only for a failure seen in two or more conversations; one correction is a conversation, not a rule
 
 **3.3 Staleness Audit**
 - Which rules reference tools, files, or patterns that no longer exist?
 - Which rules are redundant with default behavior?
 - Which rules are too specific (one-time fix) vs durable?
+- Which rules did no recent conversation need? Propose deleting them, to be restored only if the failure returns; keep any rule that guards an irreversible or security outcome or that a hook or test enforces
 
 ### Step 4: Produce Recommendations
 ```markdown

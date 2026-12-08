@@ -116,6 +116,11 @@ An allow entry is a standing grant, so scope each one as narrowly as the command
   Treat an addition to this list as a security change, and keep the list as short as the project's
   real workflow allows.
 
+Add `Read` deny entries for the secret-bearing files Phase 6 ignores, one per variant so an example
+file stays readable; list every variant the repository uses, since a variant left off the list is
+not denied. Ignoring a file keeps it out of the repo; only a deny keeps the file tools from reading
+it.
+
 Do not write `.codex/config.toml`. Codex does read project-level config, but its only documented
 project levers are `approval_policy` and `sandbox_mode`, which are repo-wide postures rather than
 per-command grants; choosing them on the author's behalf is a decision they should make deliberately.

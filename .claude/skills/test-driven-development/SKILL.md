@@ -20,6 +20,10 @@ It buys less where there is no behavior to specify: generated code, configuratio
 spikes. A pure rename or mechanical refactor is already covered by the existing tests; the useful
 question there is whether they still pass, not whether to write new ones.
 
+When the only test you could write would mock the behavior away or restate the code, write none.
+Name the untested behavior and why in the report: a stated gap is visible, while a hollow test reads
+as coverage.
+
 ## Red-Green-Refactor
 
 ### RED: write one failing test
