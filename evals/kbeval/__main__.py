@@ -39,6 +39,10 @@ def _usd(value: str) -> float:
         raise argparse.ArgumentTypeError(message) from None
     if not math.isfinite(number) or number <= 0:
         raise argparse.ArgumentTypeError(message)
+    if number < runner.MIN_CAP_USD - runner.CAP_TOLERANCE_USD:
+        raise argparse.ArgumentTypeError(
+            f"expected at least ${runner.MIN_CAP_USD:.2f}, the smallest batch cap, not {value}"
+        )
     return number
 
 

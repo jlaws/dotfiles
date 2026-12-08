@@ -3449,6 +3449,24 @@ class EntryPointTests(OrchestrateTests):
                     err.getvalue(),
                 )
 
+    def test_a_cap_below_the_smallest_batch_cap_is_refused(self):
+        for value in ("0.001", "0.0099"):
+            with (
+                self.subTest(value=value),
+                mock.patch.object(kmain.runner, "run", return_value=0) as run,
+            ):
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err), self.assertRaises(SystemExit):
+                    kmain.main([*self.RUN_ARGS, "--cap-usd", value])
+                run.assert_not_called()
+                self.assertIn(
+                    f"at least $0.01, the smallest batch cap, not {value}", err.getvalue()
+                )
+        with mock.patch.object(kmain.runner, "run", return_value=0) as run:
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(kmain.main([*self.RUN_ARGS, "--cap-usd", "0.01"]), 0)
+            run.assert_called_once()
+
     BASELINE_ARGS: ClassVar[list] = ["baseline", "--model", "claude-sonnet-5-5"]
 
     def test_baseline_rejects_a_bad_cap_before_running(self):
