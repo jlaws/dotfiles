@@ -230,10 +230,11 @@ command's status, so the hook could never report a failure.
 `async: true` runs the suite in the background and delivers its output on the next turn. An async
 hook cannot block, and its output is lost if the session ends before the next turn.
 
-A synchronous `Stop` hook that exits 2 sends the agent back to work. Exit 0 when the input's
-`stop_hook_active` is `true`, or a failure the agent cannot fix loops without end. Also exit 0 when
-nothing changed in the working tree, so a turn that only answered a question does not pay for the
-check.
+A synchronous `Stop` hook that exits 2 sends the agent back to work. When the input's
+`stop_hook_active` is `true`, exit 0 with a JSON `systemMessage` naming the check that still fails,
+or a failure the agent cannot fix loops without end; the message shows the user the hook let the
+agent stop. Also exit 0 when nothing changed in the working tree, so a turn that only answered a
+question does not pay for the check.
 
 ## Design Principles
 
@@ -243,7 +244,7 @@ check.
 - **Idempotent**: Hooks may fire multiple times; ensure safe re-runs
 - **Test manually first**: Run the hook command by hand before configuring
 - **Hooks enforce; prose advises**: skills and CLAUDE.md are advisory. A rule that must hold needs a hook, or a test or review check where no hook exists
-- **Match what runs, not what is mentioned**: a command guard parses the command into what executes, so a quoted example, heredoc body, comment, or commit message naming `rm -rf` is not a hit. Ship every deny rule with a near-miss test that must pass through: a guard tested only on hits drifts into blocking ordinary work.
+- **Match what runs, not what is mentioned**: a command guard parses the command into what executes, so a quoted example, heredoc body, comment, or commit message naming `rm -rf` is not a hit, except a string passed to `bash -c`, `sh -c`, or `eval`, which executes. A command the guard cannot parse is blocked. Ship every deny rule with a near-miss test that must pass through and a bypass test (the hit wrapped in `bash -c`) that must block: a guard tested only on hits drifts into blocking ordinary work.
 
 ## Troubleshooting
 
