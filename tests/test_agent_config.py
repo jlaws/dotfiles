@@ -1669,7 +1669,9 @@ class AgentConfigArchitectureTests(unittest.TestCase):
                 self.assertIn("\n### Merge and Continue\n", raw)
                 section = _section(raw, "\n### Merge and Continue\n")
                 self.assertIn("gh pr checks", section)
-                self.assertIn("gh pr merge <n> --squash --delete-branch --match-head-commit", section)
+                self.assertIn(
+                    "gh pr merge <n> --squash --delete-branch --match-head-commit", section
+                )
                 self.assertIn("MERGED", section)
                 self.assertIn("Do not stop until the entire plan is complete", section)
                 self.assertIn("PR #<n> <url>", section)
