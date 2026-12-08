@@ -56,6 +56,12 @@ The agent KB (`.agents/` skills and references shared by Codex and Gemini, plus 
 - **Anthropic, "Claude Code guide for startups"** - https://claude.com/resources/articles/claude-code-guide-for-startups - hooks as hard gates in `references/workflow/hook-patterns.md`; principle-not-example fixes in `references/ai-ml/eval-and-benchmarking.md`.
 - **ub-mode (Robert C. Martin)** - https://github.com/unclebob/ub-mode - the write-no-test-over-a-dishonest-one rule in `test-driven-development`.
 - **Visualize (Aaryan1524)** - https://github.com/Aaryan1524/Visualize - the headless screenshot-and-read render check in `j-explain`.
+- **claude-code-security-review (Anthropic)** - https://github.com/anthropics/claude-code-security-review - false-positive precedents (env and CLI values, client-side checks, path-only SSRF, log content) in `references/security/vulnerability-review-pipeline.md`.
+- **codex-security (OpenAI)** - https://github.com/openai/codex-security - the attacker-access severity anchor in `references/security/vulnerability-review-pipeline.md`; the load-time shell command check in `config-security-audit`.
+- **strix (usestrix)** - https://github.com/usestrix/strix - the named-control rule for rejecting a candidate in `references/security/vulnerability-review-pipeline.md`.
+- **Trivy (Aqua Security)** - https://github.com/aquasecurity/trivy - scan flags, exit codes, and telemetry switches in `references/security/scanner-run-playbook.md`.
+- **Semgrep** - https://github.com/semgrep/semgrep - scan flags, exit codes, and metrics switches in `references/security/scanner-run-playbook.md`.
+- **TruffleHog (Truffle Security)** - https://github.com/trufflesecurity/trufflehog - scan flags, exit codes, and the verification and self-update switches in `references/security/scanner-run-playbook.md`.
 
 ### Context & token efficiency
 

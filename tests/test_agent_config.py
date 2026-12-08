@@ -54,7 +54,7 @@ EM_DASH = "\u2014"
 
 # Side-effect commands nothing invokes; user-only in Claude and Codex
 # (docs/adr/workflow/side-effect-commands-are-user-invoked.md).
-USER_ONLY_COMMANDS = frozenset({"j-defrag", "j-pr-fix", "j-review-claudemd", "j-tdd"})
+USER_ONLY_COMMANDS = frozenset({"j-defrag", "j-pr-fix", "j-review-claudemd", "j-security", "j-tdd"})
 
 # Asset-set parity is enforced by name; bodies and descriptions are free to diverge per tool.
 # `.claude/` is rightsized for the Claude 5 generation, so its wording no longer tracks `.agents/`.
@@ -3249,6 +3249,64 @@ class AgentConfigArchitectureTests(unittest.TestCase):
             for needle in (*needles, f"{prefix}frontend/manim-animation-patterns.md"):
                 with self.subTest(path=path.relative_to(REPO), needle=needle):
                     self.assertIn(needle, body)
+
+    def test_j_security_keeps_scans_local(self):
+        needles = (
+            "--no-verification --no-update",
+            "--disable-telemetry",
+            "--metrics off",
+            "--scanners vuln,misconfig",
+            "--offline-scan",
+            "never clean",
+            "Never pass `--config auto`",
+        )
+        for tree in (".claude", ".agents"):
+            path = REPO / tree / "references" / "security" / "scanner-run-playbook.md"
+            text = _flat(path)
+            for needle in needles:
+                with self.subTest(path=path.relative_to(REPO), needle=needle):
+                    self.assertIn(needle, text)
+            with self.subTest(path=path.relative_to(REPO), needle="--config auto count"):
+                self.assertEqual(text.count("--config auto"), 1)
+            lines = path.read_text(encoding="utf-8").splitlines()
+            for form in ("git", "filesystem"):
+                command_lines = [ln for ln in lines if ln.startswith(f"- `trufflehog {form} ")]
+                with self.subTest(path=path.relative_to(REPO), trufflehog=form):
+                    self.assertEqual(len(command_lines), 1)
+                    self.assertIn(
+                        "--no-verification --no-update --fail-on-scan-errors", command_lines[0]
+                    )
+        command_needles = (
+            "scanner-run-playbook",
+            "security-reviewer",
+            "never clean",
+            "ask before installing",
+            "--no-verification",
+        )
+        for path, _prefix in command_copies("j-security"):
+            body = _flat(path)
+            for needle in command_needles:
+                with self.subTest(path=path.relative_to(REPO), needle=needle):
+                    self.assertIn(needle, body)
+            for banned in ("codex-security", "strix", "nuclei", "--config auto"):
+                with self.subTest(path=path.relative_to(REPO), banned=banned):
+                    self.assertNotIn(banned, body)
+
+    def test_security_review_rules_land_in_every_tree(self):
+        for tree in (".claude", ".agents"):
+            path = REPO / tree / "references" / "security" / "vulnerability-review-pipeline.md"
+            text = _flat(path)
+            for needle in (
+                "controls only the path",
+                "name the control",
+                "attacker's starting access",
+            ):
+                with self.subTest(path=path.relative_to(REPO), needle=needle):
+                    self.assertIn(needle, text)
+        for root in (REPO / ".claude", REPO / ".agents", REPO / ".gemini" / "antigravity-cli"):
+            path = root / "skills" / "config-security-audit" / "SKILL.md"
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("INJ-5", _flat(path))
 
     def test_fetched_citation_fields_are_untrusted_tex(self):
         for tree in (".claude", ".agents"):

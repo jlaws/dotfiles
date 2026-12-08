@@ -118,6 +118,17 @@ class InstallPackagesTests(unittest.TestCase):
 
         self.assertIn(["brew", "install", "uv"], runner.argv_list())
 
+    def test_installs_security_scanners_from_core(self):
+        """The scanners /j-security runs. Installed by core formula name; a tap is never added."""
+        runner = FakeRunner(_brew_ok)
+        install_packages(runner)
+
+        argvs = runner.argv_list()
+        self.assertIn(["brew", "install", "trivy"], argvs)
+        self.assertIn(["brew", "install", "semgrep"], argvs)
+        self.assertIn(["brew", "install", "trufflehog"], argvs)
+        self.assertFalse(any(argv[:2] == ["brew", "tap"] for argv in argvs))
+
     def test_does_not_install_go_tooling(self):
         runner = FakeRunner(_brew_ok)
         install_packages(runner)

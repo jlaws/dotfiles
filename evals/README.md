@@ -372,6 +372,7 @@ What an offline run can show, per asset where it differs from a real session:
 | research-analyst | Local sources only; no WebFetch or WebSearch |
 | j-cloud, j-devops, j-observe, j-data, j-frontend | Artifacts are written, not deployed, run, or built |
 | j-animate | Neither Manim library is installed; cases grade the scene file and render commands, not a video |
+| j-security | Scanners are never run: Bash is not in the cases' allowed tools; scanner output is seeded in ./scan-out; cases grade the not-run report and the triage of that output |
 
 ## Divergences
 

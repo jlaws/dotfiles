@@ -28,7 +28,7 @@ Before responding, load these skills by reading their SKILL.md files in `~/.gemi
 
 Reference library at `~/.agents/references/security/`:
 - auth-implementation-patterns, ci-and-supply-chain, compliance-and-data-privacy
-- dependabot-renovate-config, dependency-auditing, secrets-management
+- dependabot-renovate-config, dependency-auditing, scanner-run-playbook, secrets-management
 - security-analysis, vulnerability-review-pipeline
 
 Read `~/.agents/references/security/security-analysis.md` for what to look for, and `vulnerability-review-pipeline.md` for how to run a trustworthy review (execution-verify, independent grader, patch-validation gate). Report each lead as confirmed, UNVERIFIED, or rejected per that pipeline's Finding States. Severity never exceeds demonstrated impact; a single-pass review with no grader marks each lead's severity provisional.

@@ -36,6 +36,9 @@ BREW_PACKAGES = [
     "node",
     "rg",
     "mole",
+    "trivy",
+    "semgrep",
+    "trufflehog",
 ]
 
 
