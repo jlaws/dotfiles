@@ -225,7 +225,7 @@ git commit -m "feat: add specific feature"
 - **Documentation task** - if the change alters public surface or documented behavior, include an explicit doc-update task; don't leave docs implicit. See `documentation-validation`.
 - **Phase skeleton** - Phase 1 branch hygiene then docs, Phases 2..N-1 TDD, Phase N validation gate.
 - **Stated validation gate** - the benchmark and gate command, or an explicit N/A with a reason.
-- **Stated PR boundaries** - one PR, or which phases map to which PR each merged before the next starts, each with its estimated changed lines.
+- **Stated PR boundaries** - one PR, or which phases map to which PR, with each PR merged before the next starts, each with its estimated changed lines.
 - **Bare minimum scope** - do the bare minimum the spec requires, no more. Plan no feature, capability,
   option, or abstraction it did not ask for; solve the original problem as concisely as possible. This
   limits scope, never quality: docs, tests, and the validation gate stay

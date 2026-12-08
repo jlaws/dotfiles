@@ -64,14 +64,14 @@ PR sized to the new target and stop an automated run.
 
 ## Consequences
 
-**Gained**: every plan PR gets the multi-perspective review and lands with its fixes; deferred work has one destination; the final report says what comes next.
+**Gained**: every plan PR gets the multi-perspective review and lands with its fixes; deferred work has one destination; the final report says what comes next; plan runs now merge each PR and continue to a single final summary that links every PR.
 **Accepted**: six review agents per boundary; PRs larger than the 400-line heuristic for human reviewers; filed entries accumulate until cleaned up; a repository with no tracking mechanism gets its findings listed as unfiled in the report rather than filed; a security finding filed in a public tracker is public; plan PRs merge with no human review; forge branch protection is the only human-set gate; a run on a repository that requires review stops at its first merge.
 
 ## Ruled Out
 
 | Idea | Why ruled out | When |
 |------|---------------|------|
-| Review after the PR opens | The PR gets a second push of fixes, and the merge would follow a review the first push did not carry | 2026-11-14 |
+| Review after the PR opens | The PR gets a second push of fixes, and the merge would follow a review the first push did not carry | 2026-11-14 (reason updated 2026-12-07) |
 | Append deferred findings to the active plan | Adds a phase after the validation gate and makes /j-next pick up a phantom part | 2026-11-14 |
 | Mandate a `tasks/` folder in every repository | Repositories track work differently (GitHub issues, Linear, a `tasks/` folder); a KB-imposed design would compete with each repo's own | 2026-11-14 |
 | Keep subagent mode's own whole-branch review | Doubles review cost per boundary; j-diff-review's lenses cover it | 2026-11-14 |

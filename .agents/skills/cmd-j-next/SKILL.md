@@ -5,7 +5,7 @@ description: "Use when invoking the j-next workflow."
 
 # Next
 
-Advance a multi-PR plan to its next part: confirm the previous part landed on `origin/main`, start a clean branch off the updated trunk, execute the next PR boundary's phases, and open the PR.
+Advance a multi-PR plan to its next part: confirm the previous part landed on `origin/main`, start a clean branch off the updated trunk, execute the next PR boundary's phases, open the PR, then merge it and continue until the plan is complete.
 
 Plan file: the user's provided input.
 
@@ -78,7 +78,7 @@ Name the branch from the next part's phases, `type/short-description`.
 
 ## Phase 4: Execute the next part
 
-First, on the new branch: once the previous part is confirmed merged, collapse its phases in the plan file to one line each with the PR number (`Phase 3: retrieval rewrite, merged in #123`). Anything those phases left unfinished is folded into the next part's phases as tasks before execution starts; the plan keeps no follow-ups section (`writing-plans`, No follow-up tail). Keep the part's `PR #<n> <url>` line.
+First, on the new branch: once the previous part is confirmed merged, collapse its phases in the plan file to one line each with the PR number (`Phase 3: retrieval rewrite, merged in #123`). Anything those phases left unfinished is folded into the next part's phases as tasks before execution starts; the plan keeps no follow-ups section (`writing-plans`, No follow-up tail). Keep the previous part's `PR #<n> <url>` line and mark it `merged`.
 
 Load the skills these phases actually need, then execute:
 
