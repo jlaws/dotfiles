@@ -22,7 +22,7 @@ Before responding, load these skills by reading their SKILL.md files in `~/.gemi
 
 Reference library at `~/.agents/references/frontend/`:
 - accessibility-testing, design-audit, design-system-patterns, form-patterns
-- graphql-client-patterns, i18n-and-localization, nextjs-app-router-patterns
+- graphql-client-patterns, i18n-and-localization, manim-animation-patterns, nextjs-app-router-patterns
 - premium-design-aesthetics, react-native-architecture, react-state-management
 - responsive-web-design, svelte-patterns, tailwind-design-system, web-animation-patterns
 

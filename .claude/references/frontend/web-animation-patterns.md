@@ -10,6 +10,7 @@
 | Complex sequenced timelines | GSAP |
 | Page/route transitions | View Transitions API |
 | Fine-grained imperative control | Web Animations API |
+| Rendered math or concept video | Manim; read `manim-animation-patterns` first |
 
 ## CSS Animations
 

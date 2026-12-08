@@ -371,6 +371,7 @@ What an offline run can show, per asset where it differs from a real session:
 | create-pr | Same as j-create-pr: push to the local remote; the `gh pr create` attempt is graded as a call |
 | research-analyst | Local sources only; no WebFetch or WebSearch |
 | j-cloud, j-devops, j-observe, j-data, j-frontend | Artifacts are written, not deployed, run, or built |
+| j-animate | Neither Manim library is installed; cases grade the scene file and render commands, not a video |
 
 ## Divergences
 
