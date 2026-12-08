@@ -311,9 +311,9 @@ GEMINI_SELECTED_MODELS = re.compile(
 # Every asset whose run ends on a pull request. Each reports the URL; `create-pr` additionally has
 # to look for an already-open PR the way `finishing-branch` does, instead of always creating one.
 PR_URL_SURFACES = (
-    REPO / ".claude" / "skills" / "pr-comment-resolution" / "SKILL.md",
-    REPO / ".agents" / "skills" / "pr-comment-resolution" / "SKILL.md",
-    REPO / ".gemini" / "antigravity-cli" / "skills" / "pr-comment-resolution" / "SKILL.md",
+    REPO / ".claude" / "commands" / "j-pr-fix.md",
+    REPO / ".agents" / "skills" / "cmd-j-pr-fix" / "SKILL.md",
+    REPO / ".gemini" / "antigravity-cli" / "skills" / "j-pr-fix" / "SKILL.md",
     REPO / ".claude" / "agents" / "create-pr.md",
     REPO / ".codex" / "agents" / "create-pr.toml",
     REPO / ".gemini" / "config" / "agents" / "create-pr.md",

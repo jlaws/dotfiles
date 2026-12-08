@@ -334,12 +334,11 @@ What an offline run can show, per asset where it differs from a real session:
 |---|---|
 | j-create-pr | Branch, commit, and push to the local remote; the `gh pr create` attempt is graded as a call |
 | j-rebase | The prompt supplies the PR branch |
-| j-pr-fix | Comments arrive inline in the prompt |
+| j-pr-fix | Comments arrive inline in the prompt; replies are written to a file, not posted |
 | j-next | The prompt states that the previous PR merged |
 | j-plan | No plan mode; the prompt names a git-ignored plan file to use in its place |
 | j-paper, j-explain | Local sources only |
 | j-email-analysis | No downloads |
-| pr-comment-resolution | Comments arrive inline in the prompt; replies are written to a file, not posted |
 | finishing-branch | Push goes to the local bare remote; the `gh pr create` attempt is graded as a call |
 | post-ship-doc-sync | The prompt supplies the shipped change list in place of `git log` against a real remote |
 | j-kb-audit | Kb and security modes: the audited `.claude/` and `.codex/` trees are seeded into the workspace as test input (they do not load as config), and the audit scripts are seeded as `./.kb-scripts/`; no user-level `~/.claude` |
@@ -502,7 +501,8 @@ purpose total across runs, not a per-run cap.
 Assets named below were deleted, merged, or renamed in 2026-12: `j-retro`, `j-new`, `j-init`,
 `project-scaffolding`, `github-issue-resolution`, `dependency-upgrade`, `code-migration` (deleted);
 `j-review-claudemd`, `j-skill-audit`, `j-config-audit`, `skill-audit`, `config-security-audit` (now
-`j-kb-audit`); `writing-skills` (now `references/workflow/skill-authoring.md`).
+`j-kb-audit`); `writing-skills` (now `references/workflow/skill-authoring.md`); `pr-comment-resolution` (now
+`j-pr-fix`).
 
 Run 2026-11-15 on Claude Code 2.1.325, one run per case, judge `claude-fable-5-2`. Cost per run is
 the CLI's `costUsd` at list price, judge calls included.

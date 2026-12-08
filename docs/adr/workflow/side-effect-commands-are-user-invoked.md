@@ -46,8 +46,9 @@ own control.
 
 ## Consequences
 **Gained**: the model cannot start these commands unprompted.
-**Accepted**: Claude reaches the same logic through `pr-comment-resolution`,
-`test-driven-development`, and `code-quality`. The path to the j-defrag logic was not there when
+**Accepted**: the model has no path to the comment-resolution method; the review command inlines
+its commit rule. Claude reaches the other logic through `test-driven-development` and
+`code-quality`. The path to the j-defrag logic was not there when
 this was decided: at the 2026-11-16 baseline `refactoring-and-debt` fired in none of its 18 kb
 runs (6 trigger-should, 12 effect, both models). Its description was rewritten on 2026-11-23, and
 it then fired in 6 of 6 runs of its existing should case and 10 of 12 held-out runs
@@ -64,6 +65,7 @@ the model can no longer reach their logic on its own. Other Codex command skills
 | Flag every command except the chain targets | Breaks the observed Skill-tool flows | 2026-11-14 |
 | Flag none | Leaves unused side-effect commands model-invocable | 2026-11-14 |
 | Flag side-effect commands only | A command such as j-kb-audit, which audits and edits only what the owner approves and only makes sense when the owner types it, would stay model-invocable | 2026-12-08 |
+| Keep the `pr-comment-resolution` skill as Claude's path to the j-pr-fix method | Its only consumer is the command, so the method lives in `j-pr-fix`; folded in 2026-12 | 2026-12-08 |
 | Keep the inert `.agents` key | No harness reads it | 2026-11-14 |
 | Turn off implicit invocation for `cmd-j-diff-review` | The executing-plans, subagent-driven-development, cmd-j-execute-plan, and cmd-j-next chains reach it by a model-written `$cmd-j-diff-review` | 2026-11-25 |
 
