@@ -1914,6 +1914,18 @@ class OrchestrateTests(RunnerCase):
         self.assertEqual(err.getvalue().count("baseline: run cap $5.00\n"), 1)
         self.assertTrue(err.getvalue().endswith("baseline: spent $3.00 of run cap $5.00\n"))
 
+    def test_sequence_reports_under_the_purpose_it_announced(self):
+        steps = [("effects", "kb", MODEL, 1, purpose, [], 1, {}) for purpose in ("first", "second")]
+        err = io.StringIO()
+        with (
+            mock.patch.object(korch.runner, "run", return_value=0),
+            contextlib.redirect_stderr(err),
+        ):
+            self.assertEqual(korch._sequence(steps, None, 5.0), 0)
+        lines = err.getvalue().splitlines()
+        self.assertEqual(lines[0], "first: run cap $5.00")
+        self.assertEqual(lines[-1], "first: spent $0.00 of run cap $5.00")
+
     def test_step_spend_past_the_cap_is_called_out(self):
         err = io.StringIO()
         with (

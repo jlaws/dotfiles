@@ -65,11 +65,13 @@ def _sequence(steps: List[tuple], cli: Optional[runner.Cli], cap_usd: float) -> 
     purpose = steps[0][4] if steps else "run"
     announce_cap(purpose, cap)
     try:
-        for suite, staging, model, runs, purpose, assets, jobs, options in steps:
-            if cap_spent(purpose, cap):
+        for suite, staging, model, runs, step_purpose, assets, jobs, options in steps:
+            if cap_spent(step_purpose, cap):
                 return 2
             options = {**options, "cap": cap}
-            status = runner.run(suite, staging, model, runs, purpose, assets, jobs, cli, **options)
+            status = runner.run(
+                suite, staging, model, runs, step_purpose, assets, jobs, cli, **options
+            )
             if status != 0:
                 return status
         return 0
