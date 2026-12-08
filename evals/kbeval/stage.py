@@ -36,6 +36,7 @@ INSTALLED_REFERENCE_PREFIXES = ("${CLAUDE_SKILL_DIR}/../../references/", "~/.cla
 WORKSPACE_REFERENCES = "./.kb-references/"
 INSTALLED_SCRIPTS_PREFIX = "~/.claude/scripts/"
 WORKSPACE_SCRIPTS = "./.kb-scripts/"
+INSTALLED_PREFIXES = (*INSTALLED_REFERENCE_PREFIXES, INSTALLED_SCRIPTS_PREFIX)
 AGENT_PREFIX = "Tell the agent: "
 GIT_SHIM_DIR = "/usr/bin"  # macOS's git shim calls xcrun, which the run's sandbox blocks
 GIT_NOTE = "In this sandbox `/usr/bin/git` fails; run git as `{git}`."
@@ -152,22 +153,25 @@ def stage(repo: Path, out: Path, staging: str, exclude_tags: frozenset = frozens
     refs = plugin / "_kb" / "references"
     scripts = plugin / "_kb" / "scripts"
     if staging == "kb":
+        has_scripts = (claude / "scripts").is_dir()
         for component in ("skills", "commands", "agents"):
             shutil.copytree(claude / component, plugin / component, ignore=IGNORE)
             for staged in sorted((plugin / component).rglob("*.md")):
                 text = staged.read_text(encoding="utf-8")
+                if INSTALLED_SCRIPTS_PREFIX in text and not has_scripts:
+                    raise StageError(
+                        f"{staged.relative_to(plugin)} cites {INSTALLED_SCRIPTS_PREFIX} but the "
+                        "repo has no .claude/scripts/ to seed"
+                    )
                 localized = _localize_references(text)
                 if localized != text:
                     if refs_mode != "workspace":
                         raise StageError(
-                            f"{staged.relative_to(plugin)} cites installed references; "
+                            f"{staged.relative_to(plugin)} cites installed references or scripts; "
                             f"refsMode {refs_mode!r} has no shared path to rewrite them to"
                         )
                     staged.write_text(localized, encoding="utf-8")
-                left = [
-                    p for p in (*INSTALLED_REFERENCE_PREFIXES, INSTALLED_SCRIPTS_PREFIX)
-                    if p in localized
-                ]  # fmt: skip
+                left = [p for p in INSTALLED_PREFIXES if p in localized]
                 if left:
                     raise StageError(
                         f"{staged.relative_to(plugin)} still cites installed prefix {left[0]}"
@@ -179,7 +183,7 @@ def stage(repo: Path, out: Path, staging: str, exclude_tags: frozenset = frozens
                     re.sub(r"(?m)^disable-model-invocation:.*\n", "", text), encoding="utf-8"
                 )
         shutil.copytree(claude / "references", refs, ignore=IGNORE)
-        if (claude / "scripts").is_dir():
+        if has_scripts:
             shutil.copytree(claude / "scripts", scripts, ignore=IGNORE)
         shutil.copy2(claude / "CLAUDE.md", plugin / "_kb" / "CLAUDE.md")
         shutil.copy2(repo / "evals" / "harness.json", plugin / "_kb" / "harness.json")

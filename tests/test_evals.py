@@ -422,6 +422,24 @@ class StageTests(TempRepoCase):
             self.stage()
         self.assertIn("j-demo.md", str(caught.exception))
 
+    def test_add_dirs_mode_refuses_assets_that_cite_installed_scripts(self):
+        self.put_script()
+        self.set_harness(refsMode="add_dirs")
+        path = self.repo / ".claude/commands/j-demo.md"
+        path.write_text(path.read_text() + "\nRun `python3 ~/.claude/scripts/audit.py .`.\n")
+        with self.assertRaises(kstage.StageError) as caught:
+            self.stage()
+        self.assertIn("j-demo.md cites installed references or scripts", str(caught.exception))
+
+    def test_stage_refuses_a_script_citation_without_a_scripts_directory(self):
+        path = self.repo / ".claude/commands/j-demo.md"
+        path.write_text(path.read_text() + "\nRun `python3 ~/.claude/scripts/audit.py .`.\n")
+        with self.assertRaises(kstage.StageError) as caught:
+            self.stage()
+        message = str(caught.exception)
+        self.assertIn("j-demo.md", message)
+        self.assertIn("~/.claude/scripts/", message)
+
     def test_stage_fails_when_an_installed_prefix_survives_localizing(self):
         path = self.repo / ".claude/commands/j-demo.md"
         path.write_text(path.read_text() + "\nRead `~/.claude/references/cat/ref.md`.\n")
