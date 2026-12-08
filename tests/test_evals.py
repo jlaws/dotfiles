@@ -2850,6 +2850,24 @@ class ResultsLoaderTests(unittest.TestCase):
                     kdet.Checker("p").no_regression("j-arch", data)
                 self.assertEqual(out.getvalue(), line)
 
+    def test_check_emits_html_lead_only_for_j_explain(self):
+        evidence = '<p class="lead">p99 up</p><nav>toc</nav>'
+        run = {"graders": [{"name": "html", "passed": True, "evidence": evidence}]}
+        name = "j-explain--effect-latency-readout"
+        data = {m: {name: {"name": name, "arms": {"with": [run] * 3}}} for m in (OPUS, kdet.SONNET)}
+        check_line = "CHECK html-lead j-explain PASS html 6/6 "
+        report_line = "REPORT html-lead j-explain lead-before-nav 6/6 runs with evidence"
+        for asset, expected in (("j-explain", True), ("j-animate", False)):
+            with (
+                self.subTest(asset),
+                mock.patch.object(kdet.Checker, "batches", return_value=data),
+                mock.patch.object(kdet.Checker, "no_regression"),
+                contextlib.redirect_stdout(io.StringIO()) as out,
+            ):
+                kdet.check("p", [asset])
+            self.assertEqual(check_line in out.getvalue(), expected, out.getvalue())
+            self.assertEqual(report_line in out.getvalue(), expected, out.getvalue())
+
 
 def summary_doc(
     cases: dict, model: str = OPUS, judge: str = "claude-fable-5-2", version: str = "2.1.331"
