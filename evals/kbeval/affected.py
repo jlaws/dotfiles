@@ -17,8 +17,14 @@ SMOKE_USD = {"triggers": 0.07, "effects": 0.29, "workflows": 1.00}
 VANILLA_EFFECT_USD = 0.19
 EVERYTHING = (".claude/CLAUDE.md", "evals/harness.json", "evals/kbeval/stage.py")
 UNMEASURED = (".agents/", ".codex/", ".gemini/", ".claude/settings.json", ".claude/hooks/")
-SCRIPTS_TREE = ".claude/scripts/"  # a changed path under it adds asset "j-kb-audit"
-KB_TREES = (".claude/skills/", ".claude/commands/", ".claude/agents/", ".claude/references/")
+SCRIPTS_TREE = ".claude/scripts/"  # a changed path under it adds asset "j-kb-audit" if it exists
+KB_TREES = (
+    ".claude/skills/",
+    ".claude/commands/",
+    ".claude/agents/",
+    ".claude/references/",
+    SCRIPTS_TREE,
+)
 
 
 class Plan(NamedTuple):
@@ -111,7 +117,8 @@ def affected(repo: Path, changes: List[Tuple[str, str]]) -> Plan:
         if path in EVERYTHING:
             everything = True
         elif path.startswith(SCRIPTS_TREE):
-            got.add("j-kb-audit")
+            if "j-kb-audit" in commands:
+                got.add("j-kb-audit")
         elif path.startswith(UNMEASURED):
             note(f"UNMEASURED {path}")
         elif path.startswith("evals/kbeval/") and len(parts) == 3 and path.endswith(".py"):

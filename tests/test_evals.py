@@ -4733,9 +4733,15 @@ class AffectedTests(TempRepoCase):
         self.assertFalse(plan.everything)
 
     def test_a_scripts_edit_maps_to_j_kb_audit(self):
+        self.put(".claude/commands/j-kb-audit.md", "---\nname: j-kb-audit\n---\n\nAudit.\n")
         plan = self.plan(("M", ".claude/scripts/audit.py"))
         self.assertEqual(plan.names, ["j-kb-audit"])
         self.assertFalse(plan.everything)
+
+    def test_a_scripts_edit_without_j_kb_audit_is_unmapped(self):
+        plan = self.plan(("M", ".claude/scripts/audit.py"))
+        self.assertEqual(plan.names, [])
+        self.assertEqual(plan.notes, ["UNMAPPED .claude/scripts/audit.py: no eval case names it"])
 
     def test_command_edit_maps_to_command_and_its_workflow_cases(self):
         plan = self.plan(("M", ".claude/commands/j-demo.md"))
