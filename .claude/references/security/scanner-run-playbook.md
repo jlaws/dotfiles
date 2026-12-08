@@ -2,6 +2,8 @@
 
 Checked against trivy 0.77, semgrep 1.188, and trufflehog 3.100.
 
+A repository runs these scanners through its own make or just target; use the commands below to write that target.
+
 ## What Each Scanner Covers
 
 - **trivy**: known CVEs in dependencies (from lockfiles) and infrastructure misconfiguration, at high and critical severity.

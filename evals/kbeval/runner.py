@@ -5,17 +5,16 @@ complete when its JSON exists, is not partial, and its content key matches; the 
 staged case dirs and the staged KB (skills, commands, agents, references, fixtures). Only runs that
 ended on an API or rate-limit error rerun, one case at a time; timeouts and turn caps are results.
 
-Spend: each batch's cap is the smallest of the remaining budget minus a reserve for in-flight runs,
-a per-batch allowance (cases x runs x a per-run allowance), and any invocation cap. The cap is
-reserved in the ledger before the paid call and settled to the actual cost after it, so a crash or
-interrupt leaves the cap charged and concurrent runners cannot spend the same headroom.
+Spend: every paid run takes one `RunCap`, the USD the owner allowed for that run, shared by every
+step of it. Each batch's cap is the smaller of a per-batch allowance (cases x runs x a per-run
+allowance) and what the run cap has left minus a reserve for the runs in flight, so the run stays
+under its cap. A batch charges its actual cost to the run cap; a batch whose cost is unknown (no
+readable result, a bad cost, a leaked key, an interrupt) charges its whole batch cap.
 
 One CLI per invocation: `ClaudeCli` resolves `claude` to its real path once and runs that binary
 throughout, and each batch checks the version before its paid call. A complete batch is reused before that check; `summarize` refuses mixed versions. A change stops the run with
-exit 4; a result whose own `claudeVersion` differs from the step's is settled, then moved to
-`quarantine/` beside the results with a README.txt note. An interrupt, and any other path that
-keeps the cap charged, prints the `settle` command that closes its reservation once the real cost is
-known; nothing releases it automatically.
+exit 4; a result whose own `claudeVersion` differs from the step's is charged, then moved to
+`quarantine/` beside the results with a README.txt note.
 """
 
 from __future__ import annotations
@@ -25,7 +24,6 @@ import json
 import math
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -33,16 +31,18 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Protocol, Tuple
 
-from evals.kbeval import ledger
 from evals.kbeval.results import SIDECAR
 
 REPO = Path(__file__).resolve().parents[2]
 JUDGE_MODEL = "claude-fable-5-2"
-DEFAULT_P95_USD = 5.0
+# The 95th-percentile cost of one agent run (USD), the reserve held per run in flight.
+P95_RUN_USD = 1.0
 # A run is allowed this many p95s, with a floor, before the CLI's own ceiling stops the batch.
 RUN_ALLOWANCE_P95S = 10
 RUN_ALLOWANCE_FLOOR_USD = 5.0
 MIN_CAP_USD = 0.01
+# Float slack for cap comparisons, so a cap rounded to whole cents still clears MIN_CAP_USD.
+CAP_TOLERANCE_USD = 1e-9
 API_ERROR = re.compile(
     r"(?i)\bapi error\b|rate.?limit|overloaded|usage.?limit|\bstatus(?: code)?:? ?(?:429|5\d\d)\b"
     r"|\b(?:429|529)\b|econnreset|etimedout|connection (?:reset|refused)"
@@ -52,6 +52,33 @@ TIMEOUT = re.compile(r"timed out after")
 LOAD_ERROR = re.compile(r"(?i)no eval cases found|invalid case|failed to load|not a trusted plugin")
 WRITE_TOOLS = ["Bash", "Write", "Edit"]
 VERSION_STOP = 4
+
+
+def state_root() -> Path:
+    """Return the machine-local state directory: `${XDG_STATE_HOME:-~/.local/state}/dotfiles-kbeval`."""
+    state = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
+    return Path(state) / "dotfiles-kbeval"
+
+
+class RunCap:
+    """The run cap (USD) the owner set for one paid run, shared by every step of that run.
+
+    New batches stop at the cap; runs already in flight can finish past it.
+    """
+
+    def __init__(self, usd: float):
+        """Start the run with nothing spent."""
+        self.usd = float(usd)
+        self.spent = 0.0
+
+    @property
+    def left(self) -> float:
+        """Return what the run may still spend."""
+        return self.usd - self.spent
+
+    def charge(self, usd: float) -> None:
+        """Count `usd` against the run."""
+        self.spent += usd
 
 
 class PaidCallRefusedError(Exception):
@@ -117,11 +144,6 @@ def cli_version(raw: str) -> str:
     """Return the leading dotted number of `claude --version` output, else the stripped text."""
     match = re.match(r"\s*(\d+(?:\.\d+)+)", raw)
     return match.group(1) if match else raw.strip()
-
-
-def load_budget(repo: Optional[Path] = None) -> dict:
-    """Return the committed budget document."""
-    return json.loads(((repo or REPO) / "evals" / "budget.json").read_text(encoding="utf-8"))
 
 
 def judge_family(model: str) -> str:
@@ -237,16 +259,11 @@ class _Batches:
         self.jobs = jobs
         self.cli = cli
         self.plugin: Path = Path(options["plugin"])
-        self.state: Path = Path(options.get("state") or ledger.default_path().parent / "results")
-        self.ledger_path: Optional[Path] = options.get("ledger_path")
-        self.budget: dict = options.get("budget") or load_budget()
+        self.state: Path = Path(options.get("state") or state_root() / "results")
         p95 = options.get("p95")
-        self.p95: float = float(
-            p95 if p95 is not None else self.budget.get("p95RunUsd", DEFAULT_P95_USD)
-        )
-        self.cap_limit: Optional[float] = options.get("cap_limit")
+        self.p95: float = float(p95 if p95 is not None else P95_RUN_USD)
+        self.run_cap: RunCap = options["cap"]
         self.keep_temp: bool = bool(options.get("keep_temp"))
-        self.invocation_spent = 0.0
         self.version = cli.version()
         self.version_number = cli_version(self.version)
         self.eval_dir = f"evals-{suite}"
@@ -254,76 +271,32 @@ class _Batches:
         # CLAUDE.md, and harness.json.
         self.kb_digest = _tree_digest(self.plugin, skip_prefix="evals-")
 
-    @property
-    def reserve_usd(self) -> float:
-        return self.jobs * self.p95
+    def reserve(self, cases: int) -> float:
+        """Return the in-flight reserve for a batch of `cases`: one p95 per run that can overlap."""
+        return min(self.jobs, cases * self.runs) * self.p95
+
+    def smallest_cap(self, cases: int) -> float:
+        """Return the smallest run cap (USD, whole cents) that leaves this batch room to start."""
+        need = self.run_cap.spent + self.reserve(cases) + MIN_CAP_USD
+        return math.ceil(round(need * 100, 6)) / 100
 
     def cap(self, cases: int) -> Tuple[float, str]:
         """Return the batch cap and which limit bound it."""
-        ceiling = float(self.budget["ceilingUsd"])
-        spent = ledger.spent(self.budget["period"], self.ledger_path)
-        allowance = cases * self.runs * max(RUN_ALLOWANCE_P95S * self.p95, RUN_ALLOWANCE_FLOOR_USD)
+        runs = cases * self.runs
+        reserve = self.reserve(cases)
+        allowance = runs * max(RUN_ALLOWANCE_P95S * self.p95, RUN_ALLOWANCE_FLOOR_USD)
+        run_cap = self.run_cap
         limits = [
-            (ceiling - spent - self.reserve_usd,
-             f"budget (ceiling ${ceiling:.2f}, spent ${spent:.2f}, reserve ${self.reserve_usd:.2f})"),
+            (run_cap.left - reserve,
+             f"run cap ${run_cap.usd:.2f} (spent ${run_cap.spent:.2f}, in-flight reserve ${reserve:.2f})"),
             (allowance, f"batch allowance ({cases} cases x {self.runs} runs)"),
         ]  # fmt: skip
-        if self.cap_limit is not None:
-            limits.append(
-                (self.cap_limit - self.invocation_spent, f"invocation cap ${self.cap_limit:.2f}")
-            )
         return min(limits, key=lambda item: item[0])
 
-    def _entry(self, label: str, cost: float, charged: str, **extra) -> dict:
-        return {
-            "period": self.budget["period"],
-            "purpose": self.purpose,
-            "staging": self.staging,
-            "model": self.model,
-            "suite": self.suite,
-            "batch": label,
-            "costUsd": round(cost, 4),
-            "charged": charged,
-            "claudeVersion": self.version,
-            "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            **extra,
-        }
-
-    def settle(self, label: str, cap: float, actual: float, reserved: dict, **extra) -> None:
-        """Replace a reserved cap with the actual cost (a negative settle refunds the difference).
-
-        Skipped, with a note, when a row already settles this reservation.
-        """
-        entry = self._entry(
-            label, actual - cap, "settle", actualUsd=round(actual, 4),
-            settles=reserved.get("id") or reserved.get("ts"), **extra,
-        )  # fmt: skip
-        if ledger.settle_id(entry, self.ledger_path):
-            self.invocation_spent += actual
-        else:
-            held = entry["settles"]
-            by_hand = next(
-                (e for e in ledger.entries(self.ledger_path) if e.get("settles") == held), {}
-            )
-            self.invocation_spent += float(by_hand.get("actualUsd", cap))
-            _err(f"{label}: reservation already settled by hand; that row stands")
-
-    def settle_command(self, label: str, reserved: dict) -> str:
-        """Return the command that settles exactly this reservation by hand."""
-        values = (self.purpose, self.staging, self.model, self.suite, label)
-        purpose, staging, model, suite, batch = (shlex.quote(v) for v in values)
-        reservation = shlex.quote(str(reserved.get("id") or reserved.get("ts")))
-        return (
-            f"python3 -m evals.kbeval settle --purpose {purpose} --staging {staging} "
-            f"--model {model} --suite {suite} --batch {batch} --id {reservation} --actual-usd N"
-        )
-
-    def charged_hint(self, label: str, cap: float, reserved: dict) -> str:
-        """Return the line that tells the owner how to close a reservation left at its cap."""
-        return (
-            f"{label}: the ${cap:.2f} reservation stays charged. Once the real cost is known, "
-            f"settle it (replace N with the billed USD):\n  {self.settle_command(label, reserved)}"
-        )
+    def unknown_cost(self, label: str, cap: float, why: str = "") -> str:
+        """Charge a batch whose cost is unknown its whole cap and return the line that says so."""
+        self.run_cap.charge(cap)
+        return f"{label}: {why}cost unknown; counted the ${cap:.2f} batch cap against the run cap"
 
     def quarantine(
         self, label: str, json_path: Path, out_dir: Path, found: str, actual: float
@@ -355,7 +328,7 @@ class _Batches:
                 f"result claude version: {found}\n"
                 f"binary: {binary}\n"
                 f"moved files: {', '.join(moved)}\n"
-                f"settled: ${actual:.2f}\n\n"
+                f"cost: ${actual:.2f}\n\n"
             )
         return target
 
@@ -396,8 +369,12 @@ class _Batches:
             _err(f"{label}: claude --version {seen}; stopping before the paid call")
             return VERSION_STOP, None
         cap, bound = self.cap(len(case_dirs))
-        if cap < MIN_CAP_USD:
-            _err(f"budget: batch {label} not started; cap ${cap:.2f} is bound by {bound}")
+        if cap < MIN_CAP_USD - CAP_TOLERANCE_USD:
+            _err(
+                f"cap: batch {label} not started; cap ${cap:.2f} is bound by {bound}; "
+                f"the smallest cap that starts a batch is "
+                f"${self.smallest_cap(len(case_dirs)):.2f} (or lower --jobs to shrink the reserve)"
+            )
             return 2, None
         out_dir = json_path.with_suffix("")
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -416,18 +393,12 @@ class _Batches:
         if not rerun:
             for stale in json_path.parent.glob(f"{label}@*.json"):
                 _discard(stale)
-        reserved = ledger.reserve(
-            self._entry(label, cap, "reserved", capUsd=round(cap, 4)),
-            float(self.budget["ceilingUsd"]), self.reserve_usd, self.ledger_path,
-        )  # fmt: skip
-        if not reserved:
-            _err(f"budget: batch {label} not started; another runner took the headroom")
-            return 2, None
         _say(f"{label}: started ({len(case_dirs)} cases, cap ${cap:.2f}, bound by {bound})")
         try:
             result = self.cli.run(args)
-        except KeyboardInterrupt:
-            _err(f"{label}: interrupted.\n{self.charged_hint(label, cap, reserved)}")
+        except BaseException as exc:
+            why = "interrupted" if isinstance(exc, KeyboardInterrupt) else type(exc).__name__
+            _err(self.unknown_cost(label, cap, why=f"{why}; "))
             raise
         log = out_dir / "cli.log"
         log.write_text(
@@ -442,15 +413,12 @@ class _Batches:
                 json_path.rename(json_path.with_suffix(".quarantined"))
             _err(
                 f"{label}: sk-ant- found in {leaked}; result quarantined; aborting: rotate the key.\n"
-                f"{self.charged_hint(label, cap, reserved)}"
+                f"{self.unknown_cost(label, cap)}"
             )
             return 3, None
         stderr_tail = "\n".join((result.stderr or "").strip().splitlines()[-5:])
         if doc is None:
             if LOAD_ERROR.search(result.stderr or ""):
-                self.settle(
-                    label, cap, 0.0, reserved, exitCode=result.returncode, reason="load error"
-                )
                 _err(
                     f"{label}: the eval did not load (exit {result.returncode}); charged $0. Log: {log}"
                 )
@@ -458,7 +426,7 @@ class _Batches:
                 return 1, None
             _err(
                 f"{label}: no readable JSON result (exit {result.returncode}); "
-                f"Log: {log}\n{self.charged_hint(label, cap, reserved)}"
+                f"Log: {log}\n{self.unknown_cost(label, cap)}"
             )
             if stderr_tail:
                 _err(stderr_tail)
@@ -468,18 +436,14 @@ class _Batches:
             float(raw) if isinstance(raw, (int, float)) and not isinstance(raw, bool) else math.nan
         )
         if not math.isfinite(cost) or cost < 0 or (_runs(doc) and not cost):
-            _err(
-                f"{label}: result reports cost {raw!r}; aborting\n"
-                f"{self.charged_hint(label, cap, reserved)}"
-            )
+            _err(f"{label}: result reports cost {raw!r}; aborting\n{self.unknown_cost(label, cap)}")
             return 1, None
         reason = doc.get("partialReason") if doc.get("partial") else None
-        self.settle(
-            label, cap, cost, reserved, exitCode=result.returncode, runCount=len(_runs(doc)),
-            partial=bool(doc.get("partial")), reason=reason, overCap=cost > cap,
-        )  # fmt: skip
-        spent = ledger.spent(self.budget["period"], self.ledger_path)
-        _say(f"{label}: done, ${cost:.2f}; period spent ${spent:.2f}")
+        self.run_cap.charge(cost)
+        _say(
+            f"{label}: done, ${cost:.2f}; run spent ${self.run_cap.spent:.2f} "
+            f"of cap ${self.run_cap.usd:.2f}"
+        )
         found = doc.get("claudeVersion")
         if not found:
             _err(f"{label}: result carries no claudeVersion; kept, but its version is unchecked")
@@ -487,7 +451,7 @@ class _Batches:
             target = self.quarantine(label, json_path, out_dir, cli_version(str(found)), cost)
             _err(
                 f"{label}: result written by claude {found}, not {self.version_number}; "
-                f"settled ${cost:.2f} and moved to {target}"
+                f"charged ${cost:.2f} and moved to {target}"
             )
             return VERSION_STOP, None
         if doc.get("partial"):
@@ -539,10 +503,9 @@ def run(
 ) -> int:
     """Run one suite for one staging and model, one batch per asset; return an exit status.
 
-    Options: `plugin` (staged plugin dir, required), `state` (results root), `ledger_path`,
-    `budget` (dict), `p95` (USD per run; default `budget["p95RunUsd"]`), `cap_limit` (USD ceiling
-    for this invocation), `keep_temp` (keep each run's temp dir so its trace can be read; smoke
-    sets it).
+    Options: `plugin` (staged plugin dir, required), `cap` (the run's `RunCap`, required), `state`
+    (results root), `p95` (USD per run; default `P95_RUN_USD`), `keep_temp` (keep each run's temp
+    dir so its trace can be read; smoke sets it).
     """
     if not os.environ.get("ANTHROPIC_API_KEY"):
         _err("evals bill an API key; export ANTHROPIC_API_KEY")
@@ -554,6 +517,11 @@ def run(
         return 1
     if judge_family(model) == judge_family(JUDGE_MODEL):
         _err(f"model {model} is in the judge's family ({JUDGE_MODEL}); a run cannot grade itself")
+        return 1
+    if not isinstance(options.get("cap"), RunCap):
+        _err(
+            "every paid run needs a cap: pass CAP=<usd> (ask the owner how much this run may spend)"
+        )
         return 1
     if jobs < 1 or runs < 1:
         _err(f"jobs and runs must be at least 1 (got jobs={jobs}, runs={runs})")

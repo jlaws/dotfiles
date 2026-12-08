@@ -8,7 +8,6 @@ tests at the end run lint and coverage on the repo itself.
 from __future__ import annotations
 
 import json
-import math
 import os
 import re
 import shutil
@@ -1359,14 +1358,14 @@ class RealTreeTests(unittest.TestCase):
         )
 
 
-# --- runner and ledger -------------------------------------------------------------------------
+# --- runner and run cap ------------------------------------------------------------------------
 
 import contextlib  # noqa: E402
 import io  # noqa: E402
+import itertools  # noqa: E402
 import sys  # noqa: E402
 from unittest import mock  # noqa: E402
 
-from evals.kbeval import ledger as kledger  # noqa: E402
 from evals.kbeval import runner as krunner  # noqa: E402
 
 JUDGE = "claude-fable-5-2"
@@ -1428,8 +1427,6 @@ class RunnerCase(TempRepoCase):
         super().setUp()
         self.plugin = self.stage()
         self.state = self.tmp / "state"
-        self.ledger_path = self.tmp / "ledger.jsonl"
-        self.budget: dict = {"period": "p", "ceilingUsd": 100, "smokeCapUsd": 40}
         env = mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-placeholder"})
         env.start()
         self.addCleanup(env.stop)
@@ -1444,22 +1441,15 @@ class RunnerCase(TempRepoCase):
 
     def run_suite(self, cli, suite="effects", assets=("j-demo",), staging="kb", **extra):
         err = io.StringIO()
-        options = {
-            "plugin": self.plugin,
-            "state": self.state,
-            "ledger_path": self.ledger_path,
-            "budget": self.budget,
-            "p95": 5.0,
-            **extra,
-        }
+        self.cap = extra.pop("cap", None) or krunner.RunCap(100.0)
+        options = {"plugin": self.plugin, "state": self.state, "p95": 5.0, "cap": self.cap, **extra}
         with contextlib.redirect_stderr(err):
             code = krunner.run(suite, staging, MODEL, 3, "test", list(assets), 8, cli, **options)
         return code, err.getvalue()
 
-    def entries(self) -> list:
-        if not self.ledger_path.exists():
-            return []
-        return [json.loads(line) for line in self.ledger_path.read_text().splitlines()]
+    def options(self) -> dict:
+        return {"plugin": self.plugin, "state": self.state, "p95": 5.0,
+                "cap": krunner.RunCap(100.0)}  # fmt: skip
 
 
 class RunnerGuardTests(RunnerCase):
@@ -1513,13 +1503,7 @@ class RunnerGuardTests(RunnerCase):
     def test_runner_refuses_a_model_in_the_judge_family(self):
         cli = FakeCli(lambda args: (result_doc({}), 0, ""))
         err = io.StringIO()
-        options = {
-            "plugin": self.plugin,
-            "state": self.state,
-            "ledger_path": self.ledger_path,
-            "budget": self.budget,
-            "p95": 5.0,
-        }
+        options = self.options()
         with contextlib.redirect_stderr(err):
             code = krunner.run(
                 "effects", "kb", "claude-fable-5-3", 3, "test", ["j-demo"], 8, cli, **options
@@ -1528,7 +1512,6 @@ class RunnerGuardTests(RunnerCase):
         self.assertIn("claude-fable-5-3", err.getvalue())
         self.assertIn(krunner.JUDGE_MODEL, err.getvalue())
         self.assertEqual(cli.calls, [])
-        self.assertEqual(self.entries(), [])
 
     def test_runner_allows_other_families(self):
         cli = FakeCli(lambda args: (result_doc({case_arg(args).rstrip("*-"): [None]}), 0, ""))
@@ -1559,13 +1542,7 @@ class RunnerGuardTests(RunnerCase):
         self.assertNotIn("judge's family", err.getvalue())
 
     def test_runner_refuses_a_model_id_the_guard_cannot_parse(self):
-        options = {
-            "plugin": self.plugin,
-            "state": self.state,
-            "ledger_path": self.ledger_path,
-            "budget": self.budget,
-            "p95": 5.0,
-        }
+        options = self.options()
         for model in ("fable", "us.anthropic.claude-fable-5-2"):
             with self.subTest(model=model):
                 cli = FakeCli(lambda args: (result_doc({}), 0, ""))
@@ -1591,6 +1568,17 @@ class RunnerGuardTests(RunnerCase):
         self.assertNotEqual(code, 0)
         self.assertIn("export ANTHROPIC_API_KEY", err.getvalue())
         self.assertNotIn("not a full model id", err.getvalue())
+
+    def test_runner_refuses_without_a_run_cap(self):
+        cli = FakeCli(lambda args: (result_doc({}), 0, ""))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = krunner.run(
+                "effects", "kb", MODEL, 3, "test", ["j-demo"], 8, cli, plugin=self.plugin
+            )
+        self.assertEqual(code, 1)
+        self.assertEqual(cli.calls, [])
+        self.assertIn("every paid run needs a cap", err.getvalue())
 
     def test_judge_family_of_an_unprefixed_id_is_the_id(self):
         self.assertEqual(krunner.judge_family("claude-fable-5-3"), "fable")
@@ -1633,7 +1621,7 @@ class RunnerBatchTests(RunnerCase):
                 "--output-dir",
                 str(out),
                 "--max-cost-usd",
-                "60.00",
+                "85.00",
                 "--allow-tools",
                 "Bash",
                 "Write",
@@ -1643,13 +1631,7 @@ class RunnerBatchTests(RunnerCase):
 
     def test_kb_digest_changes_when_claude_md_changes(self):
         cli = FakeCli(lambda args: (result_doc({}), 0, ""))
-        options = {
-            "plugin": self.plugin,
-            "state": self.state,
-            "ledger_path": self.ledger_path,
-            "budget": self.budget,
-            "p95": 5.0,
-        }
+        options = self.options()
         before = krunner._Batches("effects", "kb", MODEL, 3, "test", 8, cli, options).kb_digest
         claude_md = self.repo / ".claude" / "CLAUDE.md"
         claude_md.write_text(claude_md.read_text() + "\nNew rule.\n")
@@ -1692,39 +1674,47 @@ class RunnerBatchTests(RunnerCase):
         self.run_suite(cli, suite="workflows", assets=())
         self.assertEqual([case_arg(c) for c in cli.calls], ["wf--demo-chain"])
 
-    def test_cap_is_remaining_minus_reserve(self):
-        kledger.append({"period": "p", "costUsd": 40.0}, self.ledger_path)
+    def test_cap_is_the_run_cap_left_minus_the_in_flight_reserve(self):
+        # reserve: min(8 jobs, 1 case x 3 runs) x $5 p95 (run_suite's p95, not the default) = $15
+        cli = FakeCli(lambda args: (result_doc({"x": [None]}, cost=20.0), 0, ""))
+        self.run_suite(cli, assets=("j-demo", "demo-skill"), cap=krunner.RunCap(40.0))
+        caps = [c[c.index("--max-cost-usd") + 1] for c in cli.calls]
+        self.assertEqual(caps, ["25.00", "5.00"])
+        shutil.rmtree(self.state)
         cli = FakeCli(lambda args: (result_doc({"x": [None]}), 0, ""))
-        self.run_suite(cli)
-        cap = cli.calls[0][cli.calls[0].index("--max-cost-usd") + 1]
-        self.assertEqual(cap, "20.00")
-        kledger.append({"period": "p", "costUsd": 30.0}, self.ledger_path)
-        cli = FakeCli(lambda args: (result_doc({"x": [None]}), 0, ""))
-        code, err = self.run_suite(cli, assets=("demo-skill",))
+        code, err = self.run_suite(cli, cap=krunner.RunCap(10.0))
         self.assertEqual(code, 2)
         self.assertEqual(cli.calls, [])
-        self.assertIn("budget", err)
+        self.assertIn("run cap $10.00", err)
 
-    def test_cap_limit_bounds_the_invocation(self):
-        cli = FakeCli(lambda args: (result_doc({"x": [None]}, cost=4.0), 0, ""))
-        self.run_suite(cli, assets=("j-demo", "demo-skill"), cap_limit=10.0)
+    def test_omitting_p95_uses_the_module_default(self):
+        cli = FakeCli(lambda args: (result_doc({}), 0, ""))
+        options = {k: v for k, v in self.options().items() if k != "p95"}
+        with mock.patch.object(krunner, "P95_RUN_USD", 2.5):
+            batches = krunner._Batches("effects", "kb", MODEL, 3, "test", 8, cli, options)
+        self.assertEqual(batches.p95, 2.5)
+        self.assertEqual(batches.reserve(1), 3 * 2.5)
+
+    def test_one_run_cap_spans_runner_calls(self):
+        cap = krunner.RunCap(100.0)
+        cli = FakeCli(lambda args: (result_doc({"x": [None]}, cost=30.0), 0, ""))
+        self.run_suite(cli, cap=cap)
+        self.run_suite(cli, assets=("demo-skill",), cap=cap)
         caps = [c[c.index("--max-cost-usd") + 1] for c in cli.calls]
-        self.assertEqual(caps, ["10.00", "6.00"])
+        self.assertEqual(caps, ["85.00", "55.00"])
+        self.assertAlmostEqual(cap.spent, 60.0)
 
-    def test_ledger_reserves_then_settles_to_actual_cost(self):
+    def test_actual_cost_is_charged_to_the_run_cap(self):
         cli = FakeCli(lambda args: (result_doc({"x": [None]}, cost=1.25), 0, ""))
         self.run_suite(cli)
-        self.assertEqual([e["charged"] for e in self.entries()], ["reserved", "settle"])
-        self.assertAlmostEqual(sum(e["costUsd"] for e in self.entries()), 1.25)
-        self.assertEqual(self.entries()[1]["actualUsd"], 1.25)
+        self.assertAlmostEqual(self.cap.spent, 1.25)
 
-    def test_missing_json_charges_cap(self):
+    def test_missing_json_charges_the_batch_cap(self):
         cli = FakeCli(lambda args: (None, 143, "terminated"))
-        code, _ = self.run_suite(cli)
+        code, err = self.run_suite(cli)
         self.assertNotEqual(code, 0)
-        self.assertEqual(
-            [(e["costUsd"], e["charged"]) for e in self.entries()], [(60.0, "reserved")]
-        )
+        self.assertAlmostEqual(self.cap.spent, 85.0)
+        self.assertIn("cost unknown; counted the $85.00 batch cap", err)
 
     def test_null_cost_with_runs_aborts(self):
         cli = FakeCli(lambda args: (result_doc({"x": [None]}, cost=None), 0, ""))
@@ -1732,43 +1722,6 @@ class RunnerBatchTests(RunnerCase):
         self.assertNotEqual(code, 0)
         self.assertIn("cost", err)
         self.assertEqual(len(cli.calls), 1)
-
-
-class LedgerTests(unittest.TestCase):
-    def test_ledger_append_is_locked(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        path = Path(tmp.name) / "ledger.jsonl"
-        script = (
-            "import sys; from pathlib import Path; from evals.kbeval import ledger\n"
-            "for i in range(200): ledger.append({'period': 'p', 'costUsd': 0.01, 'i': i}, Path(sys.argv[1]))\n"
-        )
-        procs = [
-            subprocess.Popen(
-                [sys.executable, "-c", script, str(path)], cwd=REPO, stdin=subprocess.DEVNULL
-            )
-            for _ in range(2)
-        ]
-        for proc in procs:
-            self.assertEqual(proc.wait(timeout=60), 0)
-        lines = path.read_text().splitlines()
-        self.assertEqual(len(lines), 400)
-        for line in lines:
-            json.loads(line)
-        self.assertAlmostEqual(kledger.spent("p", path), 4.0)
-
-    def test_snapshot_writes_period_totals(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        path = Path(tmp.name) / "ledger.jsonl"
-        kledger.append({"period": "p", "purpose": "pilot", "model": "m", "costUsd": 1.5}, path)
-        kledger.append({"period": "q", "purpose": "pilot", "model": "m", "costUsd": 9.0}, path)
-        out = Path(tmp.name) / "spend.json"
-        kledger.snapshot(out, "p", path)
-        doc = json.loads(out.read_text())
-        self.assertEqual(doc["period"], "p")
-        self.assertEqual(doc["totals"]["totalUsd"], 1.5)
-        self.assertEqual(doc["totals"]["byPurpose"], {"pilot": 1.5})
 
 
 class RunnerResumeTests(RunnerCase):
@@ -1846,7 +1799,6 @@ class RunnerResumeTests(RunnerCase):
         self.assertEqual(code, 1)
         self.assertIn("No eval cases found", err)
         self.assertEqual(len(cli.calls), 1)
-        self.ledger_path.unlink()  # the missing JSON above charged its full cap
         cli = FakeCli(lambda args: (result_doc({}, partial=True, reason="auth_failed"), 2, ""))
         code, err = self.run_suite(cli, assets=("j-demo", "demo-skill"))
         self.assertEqual(code, 2)
@@ -1872,10 +1824,7 @@ from evals.kbeval import orchestrate as korch  # noqa: E402
 class OrchestrateTests(RunnerCase):
     def setUp(self):
         super().setUp()
-        (self.repo / "evals" / "budget.json").write_text(json.dumps(self.budget))
         (self.repo / "evals" / "README.md").write_text("# evals\n")
-        self.budget["p95RunUsd"] = 5.0
-        (self.repo / "evals" / "budget.json").write_text(json.dumps(self.budget))
         for patch in (
             mock.patch.object(korch, "REPO", self.repo),
             mock.patch.object(krunner, "REPO", self.repo),
@@ -1899,7 +1848,7 @@ class OrchestrateTests(RunnerCase):
                 {"result": LLM_RESULT, "fired": skill_fired("demo-skill")},
             )
         cli = FakeCli(lambda args: (result_doc({case_arg(args): [None]}, cost=0.1), 0, ""))
-        status = korch.smoke(["demo-agent", "demo-skill", "j-demo"], cli=cli)
+        status = korch.smoke(["demo-agent", "demo-skill", "j-demo"], cap_usd=100.0, cli=cli)
         self.assertEqual(status, 0)
         vanilla = [case_arg(c) for c in self.calls_for(cli, "vanilla")]
         self.assertEqual(
@@ -1918,109 +1867,118 @@ class OrchestrateTests(RunnerCase):
 
     def test_baseline_runs_vanilla_only_for_listed_models(self):
         cli = FakeCli(lambda args: (result_doc({case_arg(args): [None]}, cost=0.1), 0, ""))
-        korch.baseline("claude-sonnet-5-5", vanilla_models=["claude-opus-5-5"], cli=cli)
+        korch.baseline(
+            "claude-sonnet-5-5", cap_usd=100.0, vanilla_models=["claude-opus-5-5"], cli=cli
+        )
         self.assertEqual(self.calls_for(cli, "vanilla"), [])
         self.assertEqual({c[c.index("--runs") + 1] for c in self.calls_for(cli, "kb")}, {"3"})
         cli = FakeCli(lambda args: (result_doc({case_arg(args): [None]}, cost=0.1), 0, ""))
         korch.baseline(
-            "claude-opus-5-5", vanilla_runs=1, vanilla_models=["claude-opus-5-5"], cli=cli
+            "claude-opus-5-5",
+            cap_usd=100.0,
+            vanilla_runs=1,
+            vanilla_models=["claude-opus-5-5"],
+            cli=cli,
         )
         vanilla = self.calls_for(cli, "vanilla")
         self.assertTrue(vanilla)
         self.assertEqual({c[c.index("--runs") + 1] for c in vanilla}, {"1"})
 
-    def test_baseline_cap_is_the_purpose_remainder_at_each_step(self):
-        def spend(*args, **kwargs):
-            kledger.append({"period": self.budget["period"], "purpose": "baseline", "costUsd": 1.0})
+    def charge(self, usd: float):
+        def step(*args, **kwargs):
+            kwargs["cap"].charge(usd)
             return 0
 
-        kledger.append({"period": self.budget["period"], "purpose": "other", "costUsd": 7.0})
-        with mock.patch.object(korch.runner, "run", side_effect=spend) as run:
+        return step
+
+    def test_baseline_shares_one_run_cap_across_its_steps(self):
+        seen = []
+
+        def step(*args, **kwargs):
+            seen.append(kwargs["cap"].left)
+            kwargs["cap"].charge(1.0)
+            return 0
+
+        with mock.patch.object(korch.runner, "run", side_effect=step) as run:
             self.assertEqual(
-                korch.baseline("claude-sonnet-5-5", vanilla_models=[], cap_usd=50.0), 0
+                korch.baseline("claude-sonnet-5-5", cap_usd=50.0, vanilla_models=[]), 0
             )
-        self.assertEqual([c.kwargs["cap_limit"] for c in run.call_args_list], [50.0, 49.0, 48.0])
+        self.assertEqual(seen, [50.0, 49.0, 48.0])
+        self.assertEqual(len({id(c.kwargs["cap"]) for c in run.call_args_list}), 1)
 
-    def test_baseline_stops_with_two_when_the_cap_is_spent(self):
-        kledger.append({"period": self.budget["period"], "purpose": "baseline", "costUsd": 5.0})
-        cli = FakeCli(lambda args: (result_doc({case_arg(args): [None]}, cost=0.1), 0, ""))
-        err = io.StringIO()
-        with contextlib.redirect_stderr(err):
-            status = korch.baseline("claude-sonnet-5-5", vanilla_models=[], cap_usd=5.0, cli=cli)
-        self.assertEqual(status, 2)
-        self.assertEqual(cli.calls, [])
-        self.assertIn(
-            "baseline: purpose cap reached (cap $5.00, spent $5.00); no step started. Raise the cap to continue.",
-            err.getvalue(),
-        )
-
-    def test_remainder_below_the_runner_minimum_counts_as_spent(self):
-        kledger.append({"period": self.budget["period"], "purpose": "baseline", "costUsd": 4.999})
-        err = io.StringIO()
-        with (
-            mock.patch.object(korch.runner, "run", return_value=0) as run,
-            contextlib.redirect_stderr(err),
-        ):
-            status = korch.baseline("claude-sonnet-5-5", vanilla_models=[], cap_usd=5.0)
-        self.assertEqual(status, 2)
-        run.assert_not_called()
-        self.assertIn("purpose cap reached (cap $5.00, spent $5.00)", err.getvalue())
-
-    def test_cap_preamble_precedes_the_first_step(self):
-        kledger.append({"period": self.budget["period"], "purpose": "baseline", "costUsd": 1.0})
+    def test_cap_preamble_precedes_the_first_step_and_the_total_follows(self):
         err = io.StringIO()
 
         def step(*args, **kwargs):
-            self.assertIn("baseline: purpose cap $5.00, spent $1.00, left $4.00\n", err.getvalue())
+            self.assertIn("baseline: run cap $5.00\n", err.getvalue())
+            kwargs["cap"].charge(1.0)
             return 0
 
         with (
             mock.patch.object(korch.runner, "run", side_effect=step),
             contextlib.redirect_stderr(err),
         ):
-            self.assertEqual(korch.baseline("claude-sonnet-5-5", vanilla_models=[], cap_usd=5.0), 0)
-        self.assertEqual(err.getvalue().count("purpose cap $5.00, spent"), 1)
-        self.assertIn("baseline: spent $1.00 of cap $5.00\n", err.getvalue())
+            self.assertEqual(korch.baseline("claude-sonnet-5-5", cap_usd=5.0, vanilla_models=[]), 0)
+        self.assertEqual(err.getvalue().count("baseline: run cap $5.00\n"), 1)
+        self.assertTrue(err.getvalue().endswith("baseline: spent $3.00 of run cap $5.00\n"))
 
-    def test_step_spend_past_the_cap_is_called_out(self):
-        def spend(*args, **kwargs):
-            kledger.append({"period": self.budget["period"], "purpose": "baseline", "costUsd": 6.5})
-            return 0
-
+    def test_sequence_reports_under_the_purpose_it_announced(self):
+        steps = [("effects", "kb", MODEL, 1, purpose, [], 1, {}) for purpose in ("first", "second")]
         err = io.StringIO()
         with (
-            mock.patch.object(korch.runner, "run", side_effect=spend),
+            mock.patch.object(korch.runner, "run", return_value=0),
             contextlib.redirect_stderr(err),
         ):
-            korch.baseline("claude-sonnet-5-5", vanilla_models=[], cap_usd=5.0)
+            self.assertEqual(korch._sequence(steps, None, 5.0), 0)
+        lines = err.getvalue().splitlines()
+        self.assertEqual(lines[0], "first: run cap $5.00")
+        self.assertEqual(lines[-1], "first: spent $0.00 of run cap $5.00")
+
+    def test_step_spend_past_the_cap_is_called_out(self):
+        err = io.StringIO()
+        with (
+            mock.patch.object(korch.runner, "run", side_effect=self.charge(6.5)),
+            contextlib.redirect_stderr(err),
+        ):
+            korch.baseline("claude-sonnet-5-5", cap_usd=5.0, vanilla_models=[])
         self.assertIn(
-            "baseline: spent $6.50 of cap $5.00 (over the cap by $1.50: runs in flight finished past it)\n",
+            "baseline: spent $6.50 of run cap $5.00 (over by $1.50: runs in flight finished past it)\n",
             err.getvalue(),
         )
 
-    def test_baseline_without_cap_passes_no_limit(self):
-        with mock.patch.object(korch.runner, "run", return_value=0) as run:
-            korch.baseline("claude-sonnet-5-5", vanilla_models=[])
-        self.assertTrue(run.called)
-        self.assertTrue(all(c.kwargs.get("cap_limit") is None for c in run.call_args_list))
-
     def test_baseline_stops_mid_sequence_when_a_step_uses_up_the_cap(self):
-        def spend(*args, **kwargs):
-            kledger.append({"period": self.budget["period"], "purpose": "baseline", "costUsd": 5.0})
-            return 0
-
         err = io.StringIO()
         with (
-            mock.patch.object(korch.runner, "run", side_effect=spend) as run,
+            mock.patch.object(korch.runner, "run", side_effect=self.charge(5.0)) as run,
             contextlib.redirect_stderr(err),
         ):
-            status = korch.baseline("claude-sonnet-5-5", vanilla_models=[], cap_usd=5.0)
+            status = korch.baseline("claude-sonnet-5-5", cap_usd=5.0, vanilla_models=[])
         self.assertEqual(status, 2)
         self.assertEqual(run.call_count, 1)
         self.assertIn(
-            "baseline: purpose cap reached (cap $5.00, spent $5.00); no step started. Raise the cap to continue.",
+            "baseline: run cap reached (cap $5.00, spent $5.00); no step started. "
+            "Rerun with a larger CAP to continue; finished batches are reused.",
             err.getvalue(),
         )
+
+    def test_remainder_below_the_runner_minimum_counts_as_spent(self):
+        err = io.StringIO()
+        with (
+            mock.patch.object(korch.runner, "run", side_effect=self.charge(4.999)) as run,
+            contextlib.redirect_stderr(err),
+        ):
+            status = korch.baseline("claude-sonnet-5-5", cap_usd=5.0, vanilla_models=[])
+        self.assertEqual(status, 2)
+        self.assertEqual(run.call_count, 1)
+        self.assertIn("run cap reached (cap $5.00, spent $5.00)", err.getvalue())
+
+    def test_each_paid_plan_needs_a_cap(self):
+        import inspect
+
+        for plan in (korch.pilot, korch.smoke, korch.baseline):
+            with self.subTest(plan.__name__):
+                cap = inspect.signature(plan).parameters["cap_usd"]
+                self.assertIs(cap.default, inspect.Parameter.empty)
 
 
 # --- summary and compare ------------------------------------------------------------------------
@@ -3068,11 +3026,9 @@ class RunnerSafetyTests(RunnerCase):
         code, err = self.run_suite(FakeCli(responder))
         self.assertNotEqual(code, 0)
         self.assertIn("no readable JSON", err)
-        self.assertEqual(
-            [(e["charged"], e["costUsd"]) for e in self.entries()], [("reserved", 60.0)]
-        )
+        self.assertAlmostEqual(self.cap.spent, 85.0)
 
-    def test_paths_that_keep_the_cap_charged_print_the_settle_command(self):
+    def test_paths_with_an_unknown_cost_charge_the_batch_cap(self):
         def unreadable(args):
             return None, 143, "killed"
 
@@ -3086,29 +3042,21 @@ class RunnerSafetyTests(RunnerCase):
 
         for name, responder in (("unreadable", unreadable), ("cost", bad_cost), ("leak", leaked)):
             with self.subTest(name):
-                self.ledger_path.unlink(missing_ok=True)
+                shutil.rmtree(self.state, ignore_errors=True)
                 code, err = self.run_suite(FakeCli(responder))
                 self.assertNotEqual(code, 0)
-                reserved = self.entries()[0]
-                self.assertIn("python3 -m evals.kbeval settle", err)
-                self.assertIn(f"--id {reserved['id']}", err)
+                self.assertAlmostEqual(self.cap.spent, 85.0)
+                self.assertIn("cost unknown; counted the $85.00 batch cap", err)
+                self.assertNotIn("settle", err)
 
     def test_load_error_charges_nothing(self):
         cli = FakeCli(lambda args: (None, 1, "Error: No eval cases found"))
         code, err = self.run_suite(cli)
         self.assertEqual(code, 1)
-        self.assertAlmostEqual(sum(e["costUsd"] for e in self.entries()), 0.0)
+        self.assertAlmostEqual(self.cap.spent, 0.0)
         self.assertIn("charged $0", err)
 
-    def test_interrupt_keeps_the_reservation(self):
-        def responder(args):
-            raise KeyboardInterrupt
-
-        with self.assertRaises(KeyboardInterrupt):
-            self.run_suite(FakeCli(responder))
-        self.assertEqual([e["charged"] for e in self.entries()], ["reserved"])
-
-    def test_interrupt_names_the_settle_command(self):
+    def test_interrupt_propagates_and_names_the_unknown_cost(self):
         def responder(args):
             raise KeyboardInterrupt
 
@@ -3118,101 +3066,20 @@ class RunnerSafetyTests(RunnerCase):
             self.assertRaises(KeyboardInterrupt),
         ):
             self.run_suite(FakeCli(responder))
-        text = "\n".join(messages)
-        self.assertIn("python3 -m evals.kbeval settle", text)
-        self.assertIn("--purpose test", text)
-        self.assertIn("--batch j-demo", text)
-        self.assertIn(f"--id {self.entries()[0]['id']}", text)
+        self.assertIn("j-demo: interrupted; cost unknown", "\n".join(messages))
 
-    def test_settle_command_quotes_values_and_uses_a_plain_placeholder(self):
-        batches = krunner._Batches(
-            "effects", "kb", MODEL, 3, "x; rm -rf ~", 8, FakeCli(lambda a: (None, 0, "")),
-            {"plugin": self.plugin, "state": self.state, "budget": self.budget},
-        )  # fmt: skip
-        text = batches.settle_command("a b$(id)", {"id": "abc"})
-        self.assertIn("--purpose 'x; rm -rf ~'", text)
-        self.assertIn("--batch 'a b$(id)'", text)
-        self.assertIn("--actual-usd N", text)
-        self.assertNotIn("<", text)
-        self.assertIn("replace N with the billed USD", batches.charged_hint("b", 1.0, {"id": "a"}))
-
-    def test_interrupt_rerun_then_settle_by_id_succeeds(self):
+    def test_any_runner_exception_charges_the_batch_cap_and_propagates(self):
         def responder(args):
-            raise KeyboardInterrupt
+            raise OSError("claude vanished")
 
-        self.budget["ceilingUsd"] = 1000
-        hints = []
-        for _ in range(2):
-            messages = []
-            with (
-                mock.patch.object(krunner, "_err", messages.append),
-                self.assertRaises(KeyboardInterrupt),
-            ):
-                self.run_suite(FakeCli(responder))
-            hints.append("\n".join(messages))
-        ids = [e["id"] for e in self.entries()]
-        self.assertEqual(len(ids), 2)
-        key = {k: self.entries()[0][k] for k in
-               ("period", "purpose", "staging", "model", "suite", "batch")}  # fmt: skip
-        with self.assertRaisesRegex(kledger.LedgerError, "2 open reservations"):
-            kledger.settle_open(key, 1.0, "interrupted", self.ledger_path)
-        for text, reservation_id in zip(hints, ids):
-            self.assertIn(f"--id {reservation_id}", text)
-        kledger.settle_open(key, 1.0, "interrupted", self.ledger_path, reservation_id=ids[0])
-        kledger.settle_open(key, 1.0, "interrupted", self.ledger_path, reservation_id=ids[1])
-        self.assertEqual(kledger.open_reservations("p", self.ledger_path), [])
-
-    def test_runner_does_not_settle_a_reservation_twice(self):
-        def responder(args):
-            reservation = kledger.open_reservations("p", self.ledger_path)[0]
-            kledger.settle_open(
-                {k: reservation[k] for k in
-                 ("period", "purpose", "staging", "model", "suite", "batch")},
-                7.0, "by hand", self.ledger_path,
-            )  # fmt: skip
-            return result_doc({"j-demo--effect-cache": [None]}, cost=0.5), 0, ""
-
-        code, err = self.run_suite(FakeCli(responder))
-        self.assertEqual(code, 0)
-        self.assertAlmostEqual(kledger.spent("p", self.ledger_path), 7.0)
-        self.assertEqual(len([e for e in self.entries() if e["charged"] == "settle"]), 1)
-        self.assertIn("j-demo: reservation already settled by hand; that row stands", err)
-
-    def test_a_hand_row_without_actual_usd_counts_the_cap(self):
-        batches = krunner._Batches(
-            "effects", "kb", MODEL, 3, "test", 8, FakeCli(lambda a: (None, 0, "")),
-            {"plugin": self.plugin, "state": self.state, "budget": self.budget,
-             "ledger_path": self.ledger_path},
-        )  # fmt: skip
-        reserved = kledger.reserve(
-            batches._entry("j-demo", 30.0, "reserved", capUsd=30.0), 1000, 0, self.ledger_path
-        )
-        assert reserved is not None
-        kledger.append(
-            {**batches._entry("j-demo", -25.0, "settle"), "settles": reserved["id"]},
-            self.ledger_path,
-        )
-        with contextlib.redirect_stderr(io.StringIO()):
-            batches.settle("j-demo", 30.0, 1.0, reserved)
-        self.assertAlmostEqual(batches.invocation_spent, 30.0)
-
-    def test_a_hand_settled_batch_still_counts_against_the_invocation_cap(self):
-        def responder(args):
-            if case_arg(args).startswith("j-demo"):
-                reservation = kledger.open_reservations("p", self.ledger_path)[0]
-                kledger.settle_open(
-                    {k: reservation[k] for k in
-                     ("period", "purpose", "staging", "model", "suite", "batch")},
-                    7.0, "by hand", self.ledger_path,
-                )  # fmt: skip
-            return result_doc({case_arg(args).rstrip("*-"): [None]}, cost=0.5), 0, ""
-
-        code, err = self.run_suite(
-            FakeCli(responder), assets=("j-demo", "demo-skill"), cap_limit=10.0
-        )
-        self.assertEqual(code, 0, err)
-        second = [e for e in self.entries() if e["charged"] == "reserved"][1]
-        self.assertAlmostEqual(second["capUsd"], 3.0)
+        messages = []
+        with (
+            mock.patch.object(krunner, "_err", messages.append),
+            self.assertRaises(OSError),
+        ):
+            self.run_suite(FakeCli(responder))
+        self.assertAlmostEqual(self.cap.spent, 85.0)
+        self.assertIn("j-demo: OSError; cost unknown; counted the $85.00", "\n".join(messages))
 
     def test_a_version_change_between_batches_stops_the_run(self):
         versions = ("2.1.325 (Claude Code)", "2.1.325 (Claude Code)", "2.1.326 (Claude Code)")
@@ -3224,7 +3091,6 @@ class RunnerSafetyTests(RunnerCase):
         self.assertEqual(len(cli.calls), 1)
         self.assertIn("2.1.325", err)
         self.assertIn("2.1.326", err)
-        self.assertEqual(len([e for e in self.entries() if e["charged"] == "reserved"]), 1)
 
     def test_an_empty_version_reading_is_named_as_such(self):
         versions = ("2.1.325 (Claude Code)", "2.1.325 (Claude Code)", "")
@@ -3252,8 +3118,7 @@ class RunnerSafetyTests(RunnerCase):
         base = self.state / "test" / "kb" / MODEL / "effects"
         self.assertFalse((base / "j-demo.json").exists())
         self.assertFalse((base / "j-demo.key").exists())
-        settles = [e for e in self.entries() if e["charged"] == "settle"]
-        self.assertEqual([e["actualUsd"] for e in settles], [1.5])
+        self.assertAlmostEqual(self.cap.spent, 1.5)
         folders = list((self.state.parent / "quarantine").glob("2026-11-25-cli-2.1.326"))
         self.assertEqual(len(folders), 1)
         rel = Path("test") / "kb" / MODEL / "effects"
@@ -3307,12 +3172,11 @@ class RunnerSafetyTests(RunnerCase):
     def test_bad_cost_values_abort_with_the_cap_charged(self):
         for cost in (float("nan"), -1.0, "1.0"):
             with self.subTest(cost=cost):
-                self.ledger_path.unlink(missing_ok=True)
                 shutil.rmtree(self.state, ignore_errors=True)
                 cli = FakeCli(lambda args: (result_doc({"x": [None]}, cost=cost), 0, ""))
                 code, _ = self.run_suite(cli)
                 self.assertNotEqual(code, 0)
-                self.assertEqual([e["charged"] for e in self.entries()], ["reserved"])
+                self.assertAlmostEqual(self.cap.spent, 85.0)
 
     def test_other_nonzero_exit_is_not_cached(self):
         cli = FakeCli(lambda args: (result_doc({"j-demo--effect-cache": [None]}), 137, ""))
@@ -3354,10 +3218,9 @@ class RunnerSafetyTests(RunnerCase):
         self.assertTrue((base / "j-demo.quarantined").exists())
 
     def test_batch_allowance_bounds_the_cap(self):
-        self.budget["ceilingUsd"] = 1000
         cli = FakeCli(lambda args: (result_doc({"x": [None]}), 0, ""))
-        self.run_suite(cli)
-        # one case x 3 runs x max(10 x $5 p95, $5) = $150, below the $960 budget headroom
+        self.run_suite(cli, cap=krunner.RunCap(1000.0))
+        # one case x 3 runs x max(10 x $5 p95, $5) = $150, below the $985 left under the run cap
         self.assertEqual(cli.calls[0][cli.calls[0].index("--max-cost-usd") + 1], "150.00")
 
     def test_api_error_pattern(self):
@@ -3379,154 +3242,22 @@ class RunnerSafetyTests(RunnerCase):
     def test_jobs_below_one_is_refused(self):
         cli = FakeCli(lambda args: (result_doc({"x": [None]}), 0, ""))
         err = io.StringIO()
-        options = {
-            "plugin": self.plugin,
-            "state": self.state,
-            "ledger_path": self.ledger_path,
-            "budget": self.budget,
-            "p95": 5.0,
-        }
+        options = self.options()
         with contextlib.redirect_stderr(err):
             code = krunner.run("effects", "kb", MODEL, 3, "test", ["j-demo"], 0, cli, **options)
         self.assertEqual(code, 1)
         self.assertEqual(cli.calls, [])
 
 
-class LedgerSafetyTests(unittest.TestCase):
-    def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.path = Path(tmp.name) / "ledger.jsonl"
-
-    def test_reserve_refuses_past_the_ceiling(self):
-        kledger.append({"period": "p", "costUsd": 50.0}, self.path)
-        self.assertTrue(
-            kledger.reserve(
-                {"period": "p", "costUsd": 30.0, "charged": "reserved"}, 100, 20, self.path
-            )
-        )
-        self.assertFalse(
-            kledger.reserve(
-                {"period": "p", "costUsd": 0.5, "charged": "reserved"}, 100, 20, self.path
-            )
-        )
-        self.assertAlmostEqual(kledger.spent("p", self.path), 80.0)
-
-    KEY: ClassVar[dict] = {
-        "period": "p", "purpose": "t", "staging": "kb", "model": "m", "suite": "effects",
-        "batch": "b",
-    }  # fmt: skip
-
-    def reserve(self, cost=60.0, **extra):
-        entry = {**self.KEY, "costUsd": cost, "charged": "reserved", "capUsd": cost, **extra}
-        return kledger.reserve(entry, 1000, 0, self.path)
-
-    def test_settle_open_refunds_the_gap_to_a_stated_cost(self):
-        reserved = self.reserve(60.0)
-        row = kledger.settle_open(self.KEY, 12.5, "interrupted", self.path)
-        self.assertAlmostEqual(kledger.spent("p", self.path), 12.5)
-        self.assertEqual(row["settles"], reserved["id"])
-        self.assertEqual(kledger.open_reservations("p", self.path), [])
-
-    def test_settle_open_refuses_when_nothing_is_open(self):
-        with self.assertRaises(kledger.LedgerError):
-            kledger.settle_open(self.KEY, 1.0, "interrupted", self.path)
-
-    def test_settle_open_refuses_when_several_match(self):
-        self.reserve(10.0)
-        self.reserve(10.0)
-        with self.assertRaisesRegex(kledger.LedgerError, "2 open reservations"):
-            kledger.settle_open(self.KEY, 1.0, "interrupted", self.path)
-
-    def test_settle_open_by_id_closes_exactly_that_reservation(self):
-        first = self.reserve(10.0)
-        second = self.reserve(10.0)
-        row = kledger.settle_open(
-            self.KEY, 1.0, "interrupted", self.path, reservation_id=first["id"]
-        )
-        self.assertEqual(row["settles"], first["id"])
-        self.assertEqual(
-            [r["id"] for r in kledger.open_reservations("p", self.path)], [second["id"]]
-        )
-        with self.assertRaisesRegex(kledger.LedgerError, "not open"):
-            kledger.settle_open(self.KEY, 1.0, "x", self.path, reservation_id=first["id"])
-        with self.assertRaisesRegex(kledger.LedgerError, "not open"):
-            kledger.settle_open(self.KEY, 1.0, "x", self.path, reservation_id="nope")
-
-    def test_settle_open_by_id_refuses_a_reservation_of_another_batch(self):
-        other = self.reserve(10.0, batch="other")
-        with self.assertRaisesRegex(kledger.LedgerError, "not open"):
-            kledger.settle_open(self.KEY, 1.0, "x", self.path, reservation_id=other["id"])
-
-    def test_several_match_error_lists_each_id_and_names_the_flag(self):
-        first = self.reserve(10.0)
-        second = self.reserve(10.0)
-        with self.assertRaises(kledger.LedgerError) as raised:
-            kledger.settle_open(self.KEY, 1.0, "interrupted", self.path)
-        text = str(raised.exception)
-        self.assertIn(first["id"], text)
-        self.assertIn(second["id"], text)
-        self.assertIn("--id", text)
-
-    def test_settle_open_pairs_legacy_rows_last_in_first_out(self):
-        reserved = {**self.KEY, "costUsd": 10.0, "charged": "reserved"}
-        settle = {**self.KEY, "costUsd": -9.0, "charged": "settle"}
-        for number, row in enumerate((reserved, settle, reserved, reserved, settle)):
-            kledger.append({**row, "ts": f"t{number}"}, self.path)
-        opened = kledger.open_reservations("p", self.path)
-        self.assertEqual([e["ts"] for e in opened], ["t2"])
-
-    def test_a_rerun_reservation_names_the_row_it_replaces(self):
-        first = self.reserve()
-        second = self.reserve()
-        self.assertNotIn("replaces", first)
-        self.assertEqual(second["replaces"], first["id"])
-
-    def test_torn_line_fails_closed_naming_the_line(self):
-        kledger.append({"period": "p", "costUsd": 1.0}, self.path)
-        with open(self.path, "a") as handle:
-            handle.write('{"period": "p", "cost')
-        with self.assertRaisesRegex(kledger.LedgerError, r"ledger\.jsonl:2"):
-            kledger.spent("p", self.path)
-
-    def test_invalid_costs_are_refused(self):
-        for entry in ({"period": "p", "costUsd": float("nan")}, {"period": "p", "costUsd": -1.0}):
-            with self.subTest(entry=entry), self.assertRaises(kledger.LedgerError):
-                kledger.append(entry, self.path)
-        kledger.append({"period": "p", "costUsd": -1.0, "charged": "settle"}, self.path)
-
-    def test_append_waits_for_the_lock(self):
-        import fcntl
-        import time
-
-        self.path.write_text("")
-        script = (
-            "import sys; from pathlib import Path; from evals.kbeval import ledger\n"
-            "ledger.append({'period': 'p', 'costUsd': 1.0}, Path(sys.argv[1]))\n"
-        )
-        with open(self.path, "a") as handle:
-            fcntl.flock(handle, fcntl.LOCK_EX)
-            proc = subprocess.Popen(
-                [sys.executable, "-c", script, str(self.path)], cwd=REPO, stdin=subprocess.DEVNULL
-            )
-            time.sleep(0.5)
-            self.assertEqual(self.path.read_text(), "")
-            fcntl.flock(handle, fcntl.LOCK_UN)
-        self.assertEqual(proc.wait(timeout=60), 0)
-        self.assertEqual(len(self.path.read_text().splitlines()), 1)
-
-
 class OrchestratePlanTests(OrchestrateTests):
     def test_pilot_runs_both_models_once_under_its_cap(self):
         cli = FakeCli(lambda args: (result_doc({case_arg(args): [None]}, cost=0.1), 0, ""))
         with mock.patch.object(korch, "PILOT_ASSETS", ("demo-skill", "j-demo")):
-            self.assertEqual(korch.pilot(cli=cli), 0)
+            self.assertEqual(korch.pilot(cap_usd=10.0, cli=cli), 0)
         models = {c[c.index("--model") + 1] for c in cli.calls}
         self.assertEqual(models, set(korch.MODELS))
         self.assertEqual({c[c.index("--runs") + 1] for c in cli.calls}, {"1"})
-        self.assertTrue(
-            all(float(c[c.index("--max-cost-usd") + 1]) <= korch.PILOT_CAP_USD for c in cli.calls)
-        )
+        self.assertTrue(all(float(c[c.index("--max-cost-usd") + 1]) <= 10.0 for c in cli.calls))
         self.assertTrue(self.calls_for(cli, "vanilla"))
         self.assertFalse(
             any(
@@ -3535,21 +3266,54 @@ class OrchestratePlanTests(OrchestrateTests):
             )
         )
 
-    def test_smoke_caps_follow_the_smoke_budget(self):
+    def test_smoke_caps_follow_the_run_cap(self):
         cli = FakeCli(lambda args: (result_doc({case_arg(args): [None]}, cost=15.0), 0, ""))
-        korch.smoke(["demo-skill", "j-demo"], cli=cli)
+        with contextlib.redirect_stderr(io.StringIO()):
+            korch.smoke(["demo-skill", "j-demo"], cap_usd=40.0, cli=cli)
         caps = [float(c[c.index("--max-cost-usd") + 1]) for c in cli.calls]
-        self.assertEqual(caps[0], 40.0)
+        self.assertTrue(cli.calls)
         self.assertTrue(all(cap <= 40.0 for cap in caps))
         self.assertLess(caps[-1], caps[0])
 
-    def test_spend_snapshots_the_period(self):
-        from evals.kbeval import ledger as led
+    def test_smoke_fails_loudly_when_the_reserve_fills_the_run_cap(self):
+        cli = FakeCli(lambda args: (result_doc({case_arg(args): [None]}, cost=0.1), 0, ""))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            status = korch.smoke(["demo-skill--trigger-should-rate"], cap_usd=1.0, jobs=2, cli=cli)
+        self.assertNotEqual(status, 0)
+        self.assertEqual(cli.calls, [])
+        self.assertIn("run cap $1.00", err.getvalue())
+        self.assertIn("in-flight reserve $1.00", err.getvalue())
+        self.assertIn("smallest cap that starts a batch is $1.01", err.getvalue())
 
-        led.append({"period": "p", "purpose": "pilot", "model": "m", "costUsd": 2.5})
-        out = self.tmp / "spend.json"
-        self.assertEqual(korch.spend(out), 2.5)
-        self.assertEqual(json.loads(out.read_text())["totals"]["totalUsd"], 2.5)
+    def test_the_suggested_smallest_cap_starts_the_batch(self):
+        cli = FakeCli(lambda args: (result_doc({case_arg(args): [None]}, cost=0.01), 0, ""))
+        hint = re.compile(r"smallest cap that starts a batch is \$([0-9.]+)")
+        for jobs, runs, p95 in itertools.product((1, 2, 3, 7, 8), (1, 2, 3), (1.0, 0.1, 0.3)):
+            with self.subTest(jobs=jobs, runs=runs, p95=p95):
+                shutil.rmtree(self.state, ignore_errors=True)
+                options = {"plugin": self.plugin, "state": self.state, "p95": p95}
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    status = krunner.run(
+                        "effects", "kb", MODEL, runs, "test", ["j-demo"], jobs, cli,
+                        **options, cap=krunner.RunCap(0.01),
+                    )  # fmt: skip
+                self.assertEqual(status, 2)
+                found = hint.search(err.getvalue())
+                if found is None:
+                    self.fail(err.getvalue())
+                suggested = float(found.group(1))
+                calls = len(cli.calls)
+                with contextlib.redirect_stderr(io.StringIO()) as err:
+                    krunner.run(
+                        "effects", "kb", MODEL, runs, "test", ["j-demo"], jobs, cli,
+                        **options, cap=krunner.RunCap(suggested),
+                    )  # fmt: skip
+                self.assertEqual(len(cli.calls), calls + 1, err.getvalue())
+                self.assertGreater(
+                    float(cli.calls[-1][cli.calls[-1].index("--max-cost-usd") + 1]), 0
+                )
 
 
 class EntryPointTests(OrchestrateTests):
@@ -3598,7 +3362,7 @@ class EntryPointTests(OrchestrateTests):
         if edit:
             skill = self.repo / ".claude/skills/demo-skill/SKILL.md"
             skill.write_text(skill.read_text() + "More.\n")
-        args = [*self.RUN_ARGS[:6], str(plugin), *self.RUN_ARGS[7:]]
+        args = [*self.RUN_ARGS[:6], str(plugin), *self.RUN_ARGS[7:], "--cap-usd", "5"]
         err = io.StringIO()
         with (
             mock.patch.object(kmain, "REPO", self.repo),
@@ -3626,106 +3390,62 @@ class EntryPointTests(OrchestrateTests):
         self.assertEqual(status, 0)
         run.assert_called_once()
 
-    def test_settle_subcommand_appends_a_settle_row(self):
-        key = {"period": self.budget["period"], "purpose": "fanout-x", "staging": "kb",
-               "model": "claude-opus-5-5", "suite": "effects", "batch": "j-demo"}  # fmt: skip
-        kledger.reserve({**key, "costUsd": 30.0, "charged": "reserved", "capUsd": 30.0}, 1000, 0)
-        args = ["settle", "--purpose", "fanout-x", "--staging", "kb", "--model", "claude-opus-5-5",
-                "--suite", "effects", "--batch", "j-demo", "--actual-usd", "4.5"]  # fmt: skip
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            self.assertEqual(kmain.main(args), 0)
-        self.assertIn('"actualUsd": 4.5', out.getvalue())
-        self.assertAlmostEqual(kledger.spent(self.budget["period"]), 4.5)
+    def test_run_passes_a_fresh_run_cap(self):
+        with (
+            mock.patch.object(kmain.runner, "run", return_value=0) as run,
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            self.assertEqual(kmain.main([*self.RUN_ARGS, "--cap-usd", "5"]), 0)
+        cap = run.call_args.kwargs["cap"]
+        self.assertIsInstance(cap, krunner.RunCap)
+        self.assertEqual((cap.usd, cap.spent), (5.0, 0.0))
+
+    def test_run_prints_the_spend_line_when_it_exits_early(self):
         err = io.StringIO()
-        with contextlib.redirect_stderr(err):
-            self.assertEqual(kmain.main(args), 1)
-        self.assertIn("settle: ", err.getvalue())
+        with (
+            mock.patch.object(kmain.runner, "run", side_effect=KeyboardInterrupt) as run,
+            contextlib.redirect_stderr(err),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            kmain.main([*self.RUN_ARGS, "--cap-usd", "5"])
+        run.assert_called_once()
+        self.assertIn("fanout-x: spent $0.00 of run cap $5.00", err.getvalue())
 
-    def test_settle_subcommand_takes_an_id_when_several_match(self):
-        key = {"period": self.budget["period"], "purpose": "fanout-x", "staging": "kb",
-               "model": "claude-opus-5-5", "suite": "effects", "batch": "j-demo"}  # fmt: skip
-        rows = [
-            kledger.reserve(
-                {**key, "costUsd": 30.0, "charged": "reserved", "capUsd": 30.0}, 1000, 0
-            )
-            for _ in range(2)
-        ]
-        rows = [row for row in rows if row is not None]
-        args = ["settle", "--purpose", "fanout-x", "--staging", "kb", "--model", "claude-opus-5-5",
-                "--suite", "effects", "--batch", "j-demo", "--actual-usd", "4.5"]  # fmt: skip
-        err = io.StringIO()
-        with contextlib.redirect_stderr(err):
-            self.assertEqual(kmain.main(args), 1)
-        self.assertIn("--id", err.getvalue())
-        with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(kmain.main([*args, "--id", rows[1]["id"]]), 0)
-        self.assertEqual(
-            [r["id"] for r in kledger.open_reservations(self.budget["period"])], [rows[0]["id"]]
-        )
+    PAID: ClassVar[list] = [
+        ("run", None),
+        ("pilot", ["pilot"]),
+        ("smoke", ["smoke", "--assets", "demo-skill"]),
+        ("baseline", ["baseline", "--model", "claude-sonnet-5-5"]),
+    ]
 
-    def settle_args(self, usd: str) -> list:
-        return ["settle", "--purpose", "fanout-x", "--staging", "kb", "--model",
-                "claude-opus-5-5", "--suite", "effects", "--batch", "j-demo",
-                "--actual-usd", usd]  # fmt: skip
+    def paid_args(self, name, argv):
+        return list(self.RUN_ARGS) if name == "run" else list(argv)
 
-    def reserve_for_settle(self):
-        key = {"period": self.budget["period"], "purpose": "fanout-x", "staging": "kb",
-               "model": "claude-opus-5-5", "suite": "effects", "batch": "j-demo"}  # fmt: skip
-        kledger.reserve({**key, "costUsd": 30.0, "charged": "reserved", "capUsd": 30.0}, 1000, 0)
+    def target(self, name):
+        return (kmain.runner, "run") if name == "run" else (kmain.orchestrate, name)
 
-    def test_settle_accepts_zero_and_writes_it_as_positive_zero(self):
-        self.reserve_for_settle()
-        for zero in ("0", "-0"):
-            with self.subTest(zero=zero):
-                out = io.StringIO()
-                with contextlib.redirect_stdout(out):
-                    self.assertEqual(kmain.main(self.settle_args(zero)), 0)
-                row = json.loads(out.getvalue())
-                self.assertEqual(row["actualUsd"], 0.0)
-                self.assertEqual(math.copysign(1.0, row["actualUsd"]), 1.0)
-                self.assertNotIn("-0.0", out.getvalue())
-                self.ledger_reset()
-                self.reserve_for_settle()
-
-    def ledger_reset(self):
-        kledger.default_path().unlink()
-
-    def test_settle_rejects_a_negative_or_nan_actual(self):
-        for bad in ("-1", "nan", "inf"):
-            with self.subTest(bad=bad):
+    def test_every_paid_entry_point_refuses_without_a_cap(self):
+        for name, argv in self.PAID:
+            owner, attr = self.target(name)
+            with (
+                self.subTest(name),
+                mock.patch.object(owner, attr, return_value=0) as called,
+            ):
                 err = io.StringIO()
                 with contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as raised:
-                    kmain.main(self.settle_args(bad))
+                    kmain.main(self.paid_args(name, argv))
                 self.assertEqual(raised.exception.code, 2)
+                self.assertIn("--cap-usd", err.getvalue())
+                called.assert_not_called()
 
-    def test_run_cap_is_the_purpose_remainder(self):
-        kledger.append({"period": self.budget["period"], "purpose": "fanout-x", "costUsd": 2.0})
-        kledger.append({"period": self.budget["period"], "purpose": "other", "costUsd": 1.0})
-        with mock.patch.object(kmain.runner, "run", return_value=0) as run:
-            self.assertEqual(kmain.main([*self.RUN_ARGS, "--cap-usd", "5"]), 0)
-        self.assertEqual(run.call_args.kwargs["cap_limit"], 3.0)
-
-    def test_run_with_the_cap_spent_exits_two_without_calling_the_runner(self):
-        for spent in (5.0, 6.0):
-            purpose = f"fanout-s{int(spent)}"
-            args = [*self.RUN_ARGS[:-1], purpose]
-            with self.subTest(spent=spent):
-                kledger.append(
-                    {"period": self.budget["period"], "purpose": purpose, "costUsd": spent}
-                )
-                err = io.StringIO()
-                with (
-                    mock.patch.object(kmain.runner, "run", return_value=0) as run,
-                    contextlib.redirect_stderr(err),
-                ):
-                    self.assertEqual(kmain.main([*args, "--cap-usd", "5"]), 2)
-                run.assert_not_called()
-                self.assertIn(
-                    f"{purpose}: purpose cap reached (cap $5.00, spent ${spent:.2f}); "
-                    "no step started. Raise the cap to continue.",
-                    err.getvalue(),
-                )
+    def test_every_paid_plan_gets_the_cap(self):
+        for name, argv in self.PAID[1:]:
+            with (
+                self.subTest(name),
+                mock.patch.object(kmain.orchestrate, name, return_value=0) as called,
+            ):
+                self.assertEqual(kmain.main([*argv, "--cap-usd", "12.5"]), 0)
+                self.assertEqual(called.call_args.kwargs["cap_usd"], 12.5)
 
     def test_run_cap_must_be_a_positive_finite_amount(self):
         for value in ("nan", "inf", "0", "-3"):
@@ -3752,12 +3472,25 @@ class EntryPointTests(OrchestrateTests):
                     err.getvalue(),
                 )
 
-    BASELINE_ARGS: ClassVar[list] = ["baseline", "--model", "claude-sonnet-5-5"]
+    def test_a_cap_below_the_smallest_batch_cap_is_refused(self):
+        for value in ("0.001", "0.0099"):
+            with (
+                self.subTest(value=value),
+                mock.patch.object(kmain.runner, "run", return_value=0) as run,
+            ):
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err), self.assertRaises(SystemExit):
+                    kmain.main([*self.RUN_ARGS, "--cap-usd", value])
+                run.assert_not_called()
+                self.assertIn(
+                    f"at least $0.01, the smallest batch cap, not {value}", err.getvalue()
+                )
+        with mock.patch.object(kmain.runner, "run", return_value=0) as run:
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(kmain.main([*self.RUN_ARGS, "--cap-usd", "0.01"]), 0)
+            run.assert_called_once()
 
-    def test_baseline_passes_the_cap_to_the_orchestrator(self):
-        with mock.patch.object(kmain.orchestrate, "baseline", return_value=0) as baseline:
-            self.assertEqual(kmain.main([*self.BASELINE_ARGS, "--cap-usd", "5"]), 0)
-        self.assertEqual(baseline.call_args.kwargs["cap_usd"], 5.0)
+    BASELINE_ARGS: ClassVar[list] = ["baseline", "--model", "claude-sonnet-5-5"]
 
     def test_baseline_rejects_a_bad_cap_before_running(self):
         for value in ("0", "nan"):
@@ -3768,11 +3501,6 @@ class EntryPointTests(OrchestrateTests):
                 with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                     kmain.main([*self.BASELINE_ARGS, "--cap-usd", value])
                 baseline.assert_not_called()
-
-    def test_run_without_cap_passes_no_limit(self):
-        with mock.patch.object(kmain.runner, "run", return_value=0) as run:
-            self.assertEqual(kmain.main(self.RUN_ARGS), 0)
-        self.assertIsNone(run.call_args.kwargs.get("cap_limit"))
 
     def test_headroom_prints_the_tail_and_exits_zero(self):
         from evals.kbeval import __main__ as kmain
@@ -3899,9 +3627,8 @@ class EntryPointTests(OrchestrateTests):
             mock.patch.object(kmain, "REPO", self.repo),
             mock.patch.object(kmain.subprocess, "run", fake_git),
         ):
-            with mock.patch.object(kmain.orchestrate, "_capped", lambda purpose, cap: cap):
-                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-                    code = kmain.main(["affected"])
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = kmain.main(["affected"])
         return code, out.getvalue(), err.getvalue()
 
     def test_affected_passes_a_dash_base_to_git_as_a_ref(self):
@@ -3918,12 +3645,11 @@ class EntryPointTests(OrchestrateTests):
             mock.patch.object(kmain, "REPO", self.repo),
             mock.patch.object(kmain.subprocess, "run", fake_git),
         ):
-            with mock.patch.object(kmain.orchestrate, "_capped", lambda purpose, cap: cap):
-                with (
-                    contextlib.redirect_stdout(io.StringIO()),
-                    contextlib.redirect_stderr(io.StringIO()),
-                ):
-                    kmain.main(["affected", "--base=-x"])
+            with (
+                contextlib.redirect_stdout(io.StringIO()),
+                contextlib.redirect_stderr(io.StringIO()),
+            ):
+                kmain.main(["affected", "--base=-x"])
         self.assertEqual(calls[0], ["git", "merge-base", "--end-of-options", "-x", "HEAD"])
 
     def test_affected_with_no_changes_prints_nothing_to_run(self):
@@ -3932,12 +3658,7 @@ class EntryPointTests(OrchestrateTests):
         self.assertEqual(out, "")
         lines = err.splitlines()
         self.assertEqual(lines[:-1], ["nothing to run"])
-        self.assertTrue(
-            lines[-1].startswith(
-                "ESTIMATE 0 kb runs + 0 vanilla runs, about $0.00; smoke cap left $"
-            ),
-            err,
-        )
+        self.assertEqual(lines[-1], "ESTIMATE 0 kb runs + 0 vanilla runs, about $0.00")
 
     def test_affected_prints_sorted_names_on_one_line_and_notes_before_the_estimate(self):
         diff = (
@@ -3965,33 +3686,6 @@ class EntryPointTests(OrchestrateTests):
         lines = err.splitlines()
         self.assertEqual(lines[:-1], ["UNPRICED j-new: no case"])
         self.assertTrue(lines[-1].startswith("ESTIMATE 0 kb runs"), err)
-
-    def test_affected_exits_one_on_a_malformed_budget(self):
-        (self.repo / "evals" / "budget.json").write_text("{")
-        code, out, err = self.run_affected(diff="M\0.claude/skills/demo-skill/SKILL.md\0")
-        self.assertEqual((code, out), (1, ""))
-        self.assertTrue(err.splitlines()[-1].startswith("affected: "), err)
-
-    def test_affected_exits_one_on_an_unreadable_ledger(self):
-        def bad_ledger(purpose, cap):
-            raise kmain.kledger.LedgerError("ledger.jsonl:1: unreadable ledger line")
-
-        def fake_git(args, **kwargs):
-            out = {"merge-base": "abc\n", "diff": "", "status": "", "rev-parse": "feat/x\n"}[
-                args[1]
-            ]
-            return subprocess.CompletedProcess(args, 0, out, "")
-
-        out, err = io.StringIO(), io.StringIO()
-        with (
-            mock.patch.object(kmain, "REPO", self.repo),
-            mock.patch.object(kmain.subprocess, "run", fake_git),
-        ):
-            with mock.patch.object(kmain.orchestrate, "_capped", bad_ledger):
-                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-                    code = kmain.main(["affected"])
-        self.assertEqual((code, out.getvalue()), (1, ""))
-        self.assertIn("affected: ledger.jsonl:1: unreadable ledger line\n", err.getvalue())
 
     def test_affected_exits_one_with_nothing_on_stdout_when_git_fails(self):
         code, out, err = self.run_affected(fail=True)
@@ -4065,21 +3759,70 @@ class EntryPointTests(OrchestrateTests):
         self.assertEqual((quiet_code, code), (0, 0))
         self.assertIn(f"kb/{OPUS}/effects: skipped x.json (no .key)", err)
 
-    def test_spend_exits_one_over_the_ceiling(self):
-        from evals.kbeval import __main__ as kmain
-        from evals.kbeval import ledger as led
-
-        led.append({"period": "p", "costUsd": 150.0})
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            self.assertEqual(kmain.main(["spend"]), 1)
-        self.assertIn("$150.00 of $100.00", out.getvalue())
-
     def test_jobs_must_be_positive(self):
         from evals.kbeval import __main__ as kmain
 
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
-            kmain.main(["pilot", "--jobs", "0"])
+            kmain.main(["pilot", "--jobs", "0", "--cap-usd", "5"])
+
+
+class MakefileCapTests(unittest.TestCase):
+    """Every paid make target refuses without CAP and passes it as --cap-usd."""
+
+    TARGETS: ClassVar[dict] = {
+        "eval-pilot": [],
+        "eval-smoke": ["ASSETS=demo-skill"],
+        "eval-baseline": ["MODEL=claude-sonnet-5-5"],
+    }
+
+    def make(self, *args: str, env_cap: str | None = None) -> subprocess.CompletedProcess:
+        env = {k: v for k, v in os.environ.items() if k != "CAP"}
+        if env_cap is not None:
+            env["CAP"] = env_cap
+        return subprocess.run(
+            ["make", "-n", "-C", str(REPO), *args],
+            capture_output=True,
+            text=True,
+            stdin=subprocess.DEVNULL,
+            check=False,
+            env=env,
+        )
+
+    def test_a_cap_from_the_environment_is_not_enough(self):
+        for target, extra in self.TARGETS.items():
+            with self.subTest(target):
+                result = self.make(target, *extra, env_cap="12.5")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("CAP is required", result.stderr)
+                self.assertNotIn("python3", result.stdout)
+
+    def test_paid_targets_refuse_a_cap_that_is_not_a_plain_number(self):
+        for value in ("1'2", "5o", "$5", "1.2.3", ".", "1 2", "-3"):
+            for target, extra in self.TARGETS.items():
+                with self.subTest(target=target, value=value):
+                    result = self.make(target, *extra, f"CAP={value}")
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("CAP must be a plain number", result.stderr)
+                    self.assertNotIn("python3", result.stdout)
+
+    def test_paid_targets_refuse_without_cap(self):
+        for target, extra in self.TARGETS.items():
+            with self.subTest(target):
+                result = self.make(target, *extra)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("CAP is required", result.stderr)
+                self.assertNotIn("python3", result.stdout)
+
+    def test_paid_targets_pass_the_cap(self):
+        for target, extra in self.TARGETS.items():
+            with self.subTest(target):
+                result = self.make(target, *extra, "CAP=12.5")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("--cap-usd '12.5'", result.stdout)
+
+    def test_no_spend_target_is_left(self):
+        text = (REPO / "Makefile").read_text()
+        self.assertNotIn("eval-spend", text)
 
 
 class RealFixtureTests(unittest.TestCase):
@@ -4213,9 +3956,12 @@ class RunKeepTempTests(unittest.TestCase):
             "m",
             "--purpose",
             "p",
+            "--cap-usd",
+            "5",
             *extra,
         ]
         with (
+            contextlib.redirect_stderr(io.StringIO()),
             mock.patch.object(kmain.runner, "run", fake_run),
             mock.patch.object(kmain.kstage, "staleness", return_value=None),
             mock.patch.object(kmain.kstage, "marker_staging", return_value="kb"),

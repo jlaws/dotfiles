@@ -8,7 +8,6 @@ Usage: python3 -m evals.kbeval.determination <subcommand>
 
   check --purpose P --asset A [A ...]   per-asset checks; exits 1 on any FAIL
   figures                                determination figures from the baseline results
-  spend --purpose P                      purpose spend in the current budget period
   triggers --purpose P --asset A [A ...] [--split tune|held]
                                          per-case trigger fire counts for a purpose
 """
@@ -22,7 +21,6 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 from evals.kbeval import cases as kcases
-from evals.kbeval import ledger, runner
 from evals.kbeval.orchestrate import state_root
 from evals.kbeval.results import (
     EPS,
@@ -310,13 +308,6 @@ def figures() -> int:
     return 0
 
 
-def spend(purpose: str) -> int:
-    """Print the purpose's spend in the current budget period."""
-    period = runner.load_budget(REPO)["period"]
-    print(f"{ledger.spent(period, purpose=purpose):.2f} USD (period {period}, purpose {purpose})")
-    return 0
-
-
 TRIGGER_KINDS = ("trigger-should", "trigger-near", "trigger-noauto")
 TriggerRow = Tuple[str, str, str, int, int]
 
@@ -389,8 +380,6 @@ def main() -> int:
     c.add_argument("--purpose", required=True)
     c.add_argument("--asset", nargs="+", required=True)
     sub.add_parser("figures")
-    s = sub.add_parser("spend")
-    s.add_argument("--purpose", required=True)
     t = sub.add_parser("triggers")
     t.add_argument("--purpose", required=True)
     t.add_argument("--asset", nargs="+", required=True)
@@ -400,9 +389,7 @@ def main() -> int:
         return check(args.purpose, args.asset)
     if args.cmd == "figures":
         return figures()
-    if args.cmd == "triggers":
-        return triggers(args.purpose, args.asset, args.split)
-    return spend(args.purpose)
+    return triggers(args.purpose, args.asset, args.split)
 
 
 if __name__ == "__main__":

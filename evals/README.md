@@ -8,48 +8,35 @@ sync it to `~`.
 
 ## Run
 
-Every target below except `eval-stage`, `eval-lint`, `eval-spend`, and `eval-compare` bills the API
-key. Export `ANTHROPIC_API_KEY` first. Only these targets set `KBEVAL_ALLOW_PAID=1`; without it the
-runner refuses to call `claude`.
+`eval-pilot`, `eval-smoke`, and `eval-baseline` bill the API key; every other target below is free.
+Export `ANTHROPIC_API_KEY` first. Only the paid targets set `KBEVAL_ALLOW_PAID=1`; without it the
+runner refuses to call `claude`. Each paid target refuses to start without `CAP=<usd>`, that run's
+cap; runs in flight can finish past it (Budget). Ask the owner for the amount before every paid run.
 
 ```bash
 make eval-stage                      # free: build $TMPDIR/kbeval-kb and $TMPDIR/kbeval-vanilla
 make eval-lint                       # free: lint every case; ends "0 problems"
-make eval-pilot                      # paid: the five pilot cases, both models, one run each
-make eval-smoke ASSETS="a b"         # paid: kb on Sonnet, one run per case, then a vanilla sample
-make eval-baseline MODEL=claude-opus-5-5   # paid: the full baseline for one model
+make eval-pilot CAP=<usd>            # paid: the five pilot cases, both models, one run each
+make eval-smoke ASSETS="a b" CAP=<usd>   # paid: kb on Sonnet, one run per case, then a vanilla sample
+make eval-baseline MODEL=claude-opus-5-5 CAP=<usd>   # paid: the full baseline for one model
 make eval-compare OLD=<summary.json> NEW=<summary.json>   # free: regressions between two summaries; refuses different judge models
-make eval-spend                      # free: snapshot ledger totals into evals/spend.json; exits 1 over the ceiling
 python3 -m evals.kbeval summarize    # free: check every result, then write evals/baselines/ (nothing if a check fails)
 make eval-headroom                   # free: classify effect and workflow cases from evals/baselines/; each suite ends "<n> cases: <s> saturated, <d> dead, <k> kb-below-vanilla, <x> discriminating, <u> unmeasured"
 make eval-affected                   # free: assets a diff touches, as one line for ASSETS=, and the projected smoke cost on stderr
 python3 -m evals.kbeval.hillclimb adopt --asset A... --before P... --after P... --effects P   # free: prints one "ADOPT <asset> <verdict>" line per asset, then any neighbour lines
 ```
 
-`python3 -m evals.kbeval run --suite ... --staging ... --plugin ...` runs one suite for one staging
-and model; the make targets call the plans built on it. Add `--keep-temp` to keep each run's trace.
+`python3 -m evals.kbeval run --suite ... --staging ... --plugin ... --cap-usd <usd>` runs one suite
+for one staging and model; the make targets call the plans built on it. Add `--keep-temp` to keep each run's trace.
 
 `run --plugin` refuses a plugin staged before an edit to the tree it was staged from. It compares
 the source digest in the stage marker (it covers the cases, fixtures, `harness.json`, the KB
 files for a kb staging, and the staging code in `stage.py` and `cases.py`) with the tree and, on a difference, prints
 `run: staged plugin <dir> is stale (staged <8 hex>, tree <8 hex>); rerun make eval-stage` (or
-`run: staged plugin <dir> holds no source digest; rerun make eval-stage`) and exits 1 before any cap
-or ledger work. It also refuses a plugin staged as the other staging
+`run: staged plugin <dir> holds no source digest; rerun make eval-stage`) and exits 1 before any
+paid call. It also refuses a plugin staged as the other staging
 (`run: staged plugin <dir> was staged as <marker staging>, not <--staging>; rerun make eval-stage`),
 so a vanilla plugin cannot be recorded as `kb`. The plans restage at start and are unaffected.
-`run --cap-usd <usd>` and `make eval-baseline CAP=<usd>` cap a purpose, which is the label passed
-as `--purpose` (`baseline` for the baseline). Both print
-`<purpose>: purpose cap $<cap>, spent $<spent>, left $<left>` on stderr before the first step and
-`<purpose>: spent $<spent> of cap $<cap>` after each one. Once the purpose's spend in the ledger
-reaches the cap, no further step starts and the command exits 2 with
-`<purpose>: purpose cap reached (cap $<cap>, spent $<spent>); no step started. Raise the cap to continue.`
-That holds for a rerun too: a finished step is not skipped past a spent cap. Limits of the cap:
-- It stops new runs. Runs already in flight finish, so spend can pass it by up to the cost of `-j`
-  runs; the line after the step then says by how much.
-- `baseline` reads the ledger again before each step; `run` reads it once at the start and then
-  counts its own spend, so two runs started together on one purpose each get the full remainder.
-- It is keyed on the purpose label: the same work under a new label starts with the full cap, and
-  only the period ceiling still binds.
 `python3 -m evals.kbeval.determination triggers --purpose <label> --asset <names> [--split tune|held]`
 prints `TRIGGER <case> <kind> <model> <fired>/<runs>` for every trigger case run under that purpose,
 where `<fired>` counts runs in which the skill was called, for every kind. `tune` keeps every case whose slug does not start `held-`, unprefixed ones included;
@@ -80,7 +67,7 @@ nothing maps, and `nothing to run` goes to stderr. Stderr carries the notes, the
 - `HARNESS <path>: covered by make test`: harness code.
 - `UNMAPPED <path>: no eval case names it`: a changed KB path that maps to no asset.
 - `UNPRICED <name>: no case`: a name with no case to run.
-- `ESTIMATE <n> kb runs + <v> vanilla runs, about $<x>; smoke cap left $<y> (purpose smoke-<branch>)`.
+- `ESTIMATE <n> kb runs + <v> vanilla runs, about $<x>`: a guide for the `CAP` to ask the owner for.
 
 It exits 0; 1 when git or an input file fails (`affected: <error>`); and 2 with
 `ALL <- <path>; a smoke cannot cover it` when the diff touches `.claude/CLAUDE.md`,
@@ -130,71 +117,61 @@ under test without first changing the judge. The family is read from a full mode
 guard cannot read its family.
 
 `J ?= 8` sets `-j` (concurrent runs). `eval-baseline` also takes `VANILLA_RUNS` (default 3),
-`VANILLA_MODELS` (default both models), `EXCLUDE_TAGS` (default empty), and `CAP` (a purpose cap in
-USD, default none); the kb staging always runs three times per case.
+`VANILLA_MODELS` (default both models), and `EXCLUDE_TAGS` (default empty); the kb staging always
+runs three times per case. Every paid target takes `CAP` (Budget).
 
 ## Budget
 
-`evals/budget.json` holds the period, its ceiling, the smoke cap, and the per-run p95 cost the
-reserve uses (measured by the pilot below):
+Every paid run takes a cap in USD: `CAP=<usd>` on `make eval-pilot`, `eval-smoke`, and
+`eval-baseline`, and `--cap-usd <usd>` on `python3 -m evals.kbeval run`, `pilot`, `smoke`, and
+`baseline`. Without it the target stops (`CAP is required: ask the owner how much this run may
+spend, then pass CAP=<usd> on the make command line`) and the command exits 2 on the missing
+argument, before staging or any paid call. `CAP` counts only on the make command line, not from the
+environment, and must be a plain number (digits with at most one dot); the command rejects a cap
+below $0.01, the smallest batch cap. The agent asks the owner for the amount before every paid
+run, using the `make eval-affected` estimate or the figures under Pilot measurements as a guide.
+Nothing tracks spend across runs.
 
-```json
-{"period": "initial-baseline-2026-11", "ceilingUsd": 4000, "smokeCapUsd": 1000, "p95RunUsd": 1.0}
-```
+The cap covers that one run: every step of a plan shares it. The command prints
+`<purpose>: run cap $<cap>` on stderr before the first step and
+`<purpose>: spent $<spent> of run cap $<cap>` when it ends, including on an interrupt or error.
+When less than one cent is left, no further step starts and the command exits 2 with
+`<purpose>: run cap reached (cap $<cap>, spent $<spent>); no step started. Rerun with a larger CAP to continue; finished batches are reused.`
+A rerun starts a fresh cap, and batches already complete are skipped at no cost.
 
-The owner raised the ceiling from 2500 to 4000 USD on 2026-11-23 for the fan-out experiment and the
-2026-12 baseline. The owner raised the smoke cap from 40 to 1000 USD on 2026-12-07.
+Each batch's `--max-cost-usd` is the smaller of two limits:
+- What the run cap has left minus a reserve for runs in flight: `min(jobs, cases x runs) x p95`,
+  where the p95 is the per-run cost the pilot measured (`P95_RUN_USD` in `evals/kbeval/runner.py`,
+  $1.00). The CLI checks its ceiling before each run starts, so runs in flight can pass it; the
+  reserve keeps the run under its cap when each costs no more than the p95.
+- A batch allowance of `cases x runs x max(10 x p95, $5)`.
 
-A new period needs a committed bump that the user approves. The spend ledger is machine-local, at
-`${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-kbeval/ledger.jsonl`, and every append holds an
-exclusive lock. `make eval-spend` snapshots its per-period totals into the committed
-`evals/spend.json`.
-
-Each batch's `--max-cost-usd` cap is the smallest of three limits: the remaining budget minus a
-reserve of `jobs x p95RunUsd` for in-flight runs, a batch allowance of `cases x runs x max(10 x
-p95RunUsd, $5)`, and the plan's own cap ($10 for the pilot, `smokeCapUsd` per branch for smoke).
-The CLI checks the cap before each run starts, so in-flight runs can pass it; the reserve covers
-them.
-
-Before the paid call the runner reserves the cap in the ledger, checking the budget and appending
-under one lock, so concurrent runners cannot spend the same headroom. After the call it settles
-the reservation to the actual cost. A crash, an interrupt, or an unreadable result leaves the full
-cap charged; a run that never loaded (`No eval cases found`, an untrusted plugin) settles to $0. A
-result whose cost is missing, negative, or not a number aborts the run with the cap charged. A
-ledger line that cannot be read stops every run until it is fixed by hand.
-
-An interrupt leaves the cap charged because the cost of runs in flight is unknown, and nothing
-releases it for you. The runner prints the command that closes it once you know the real cost, on an interrupt and on
-every other path that keeps the cap charged (an unreadable result, a bad cost, a key leak):
-
-```bash
-python3 -m evals.kbeval settle --purpose P --staging S --model M --suite X --batch B --id R --actual-usd N
-```
-
-A reserve row carries an `id`, and a `replaces` field when it reruns a batch the ledger already
-holds. A settle row carries `settles` (the `id` it closes), `actualUsd` (the real cost), `reason`
-(`--reason`, default `interrupted`), and a `costUsd` that is `actualUsd` minus the reserved cap.
-`settle` closes exactly one open reservation. It refuses when none or several match; after an
-interrupt and a rerun of one batch two reservations match, so the printed command names the one
-with `--id R`, and the several-match error lists each candidate's id. With `--id`, the reservation
-must be open and match the other flags. On success it prints the appended row as JSON on stdout and
-exits 0; on a refusal it prints `settle: <error>` on stderr and exits 1. If the runner and `settle`
-both close the same reservation, the first row stands.
+When the bound is under one cent the batch is not started (`cap: batch <label> not started; cap
+$<x> is bound by <limit>; the smallest cap that starts a batch is $<y> (or lower --jobs to shrink
+the reserve)`) and the command exits 2 before any paid call. A cap at or below the reserve hits
+this on the first batch: a smoke (one run per case) with `--cap-usd 1 --jobs 2` on one case
+reserves $1.00 and needs $1.01. A batch charges its reported cost to the run cap. A batch whose
+cost is unknown (an interrupt or any other exception from the CLI call, an unreadable result, a
+cost that is missing, negative, or not a number, a key leak) charges its whole batch cap and says
+`<label>: cost unknown; counted the $<x> batch cap against the run cap` (after an interrupt or
+exception, `cost unknown` follows `interrupted; ` or the exception's class name). A run that never
+loaded (`No eval cases found`, an untrusted plugin) charges $0. If a step's runs in flight finish
+past the cap, the closing line adds `(over by $<x>: runs in flight finished past it)`.
 
 One CLI version holds for a whole invocation. The runner resolves `claude` once to its real path
 and runs that binary throughout, so a symlink repointed mid-run changes nothing. Before each
 batch's paid call it reads the version again; a change stops the run with exit 4 and no new
 charge. A result written by another version (its `claudeVersion` differs from the step's) is
-settled to its cost, then moved to `quarantine/<UTC date>-cli-<version>/` beside the results (any
+charged its cost, then moved to `quarantine/<UTC date>-cli-<version>/` beside the results (any
 character in the version other than a letter, digit, or dot becomes `_`), with a `README.txt` that
-names the batch, both versions, the binary, the moved files, and the settled cost; that run also
-exits 4, and it is charged its settled cost. A result with no `claudeVersion` is kept, with a
+names the batch, both versions, the binary, the moved files, and the cost; that run also
+exits 4. A result with no `claudeVersion` is kept, with a
 warning. A batch already complete from an earlier run is reused before the version check, so a
 rerun can keep a batch written by another CLI version; `summarize` refuses mixed CLI versions, so
 no such batch reaches a baseline.
 
 `run` exits 0 on success; 1 on a refusal before spend, a load error, or a bad cost; 2 when the
-budget or a cap stops a batch, or a result is partial; 3 on a key leak; 4 on a CLI version change
+run cap stops a batch, or a result is partial; 3 on a key leak; 4 on a CLI version change
 (before the call, with no new charge, or after it, with the result quarantined and charged); 130
 on an interrupted partial result.
 
@@ -205,7 +182,7 @@ kept trace is scanned for `sk-ant-`; a hit quarantines the result and aborts the
 
 ```text
 evals/
-├── budget.json, spend.json, harness.json
+├── harness.json
 ├── kbeval/                     # stage, lint, run, summarize, compare, headroom, affected; determination and hillclimb checks
 ├── fixtures/<name>/            # frozen fixture trees (specs below)
 ├── cases/
@@ -372,7 +349,6 @@ What an offline run can show, per asset where it differs from a real session:
 | research-analyst | Local sources only; no WebFetch or WebSearch |
 | j-cloud, j-devops, j-observe, j-data, j-frontend | Artifacts are written, not deployed, run, or built |
 | j-animate | Neither Manim library is installed; cases grade the scene file and render commands, not a video |
-| j-security | Scanners are never run: Bash is not in the cases' allowed tools; scanner output is seeded in ./scan-out; cases grade the not-run report and the triage of that output |
 
 ## Divergences
 
@@ -385,6 +361,13 @@ Absolute scores differ from a real session in these ways; comparisons within the
   the next baseline are not comparable with 2026-12.
 - Asset names carry the `kb:` namespace.
 - No settings or hooks load.
+- The skill listing runs at Claude Code's default budget (about 1% of context), while the owner's
+  sessions set `skillListingBudgetFraction` to 0.03. `claude plugin eval` 2.1.339 loads no user or
+  project settings and has no settings flag, so trigger cases can under-fire against real use. On
+  2026-12-08, passing `SLASH_COMMAND_TOOL_CHAR_BUDGET=60000` through the environment made no
+  measurable difference: `j-execute-plan--trigger-should-saved-plan` and
+  `code-agent-meta-patterns--trigger-should-claudemd-layers` fired 2 of 6 with it and 2 of 6
+  without it (one run each, Sonnet).
 - Bash runs under the OS sandbox.
 - No network and no `gh`.
 - Files under `.claude/` cannot be written (the run's permission mode denies it), so cases
@@ -512,6 +495,10 @@ machine-local, not committed), 26 of 2250 llm-grader records are split votes (1.
 
 ## Pilot measurements
 
+This section and the ones after it record past runs. Figures that cite the ledger,
+`evals/spend.json`, or `evals/budget.json` predate their removal on 2026-12-08; `CAP` was then a
+purpose total across runs, not a per-run cap.
+
 Run 2026-11-15 on Claude Code 2.1.325, one run per case, judge `claude-fable-5-2`. Cost per run is
 the CLI's `costUsd` at list price, judge calls included.
 
@@ -525,7 +512,7 @@ the CLI's `costUsd` at list price, judge calls included.
 | effect-command | Sonnet 5.5 | 4 | 0.13 | 0.21 |
 | effect-agent | both | 0 | not measured; extrapolated at the effect-command rate | |
 
-Per-run p95 for the reserve: $1.00 (`p95RunUsd` in `evals/budget.json`).
+Per-run p95 for the reserve: $1.00 (`P95_RUN_USD` in `evals/kbeval/runner.py`).
 
 Harness checks (kb staging):
 
@@ -623,25 +610,25 @@ above stay as that baseline's record.
 **Estimate.** Per-case prices are the 2026-11-16 spend divided by its case counts (Sonnet $0.20 a
 trigger case, $1.33 an effect case, $1.01 a workflow case; Opus $0.39, $2.23, $1.83): about $325
 Sonnet and $554 Opus, $878 in all, inside the 2,000 USD the plan for this work allowed the baseline
-(that allowance is recorded nowhere else in the repo; `evals/budget.json` holds only the 4,000 USD
-period ceiling). Purpose
-`baseline` had spent $661.44 before the run, so every paid command passes `CAP=2661.44`.
+(that allowance is recorded nowhere else in the repo; `evals/budget.json` then held only the
+4,000 USD period ceiling). Purpose `baseline` had spent $661.44 before the run, so every paid
+command passed `CAP=2661.44`, the purpose total it could reach under the old cumulative meaning.
 
 **Spend,** from the ledger (965 rows for purpose `baseline` from 2026-11-24: 485 Opus, 480
 Sonnet). Sonnet half, first pass: $325.44 (the purpose went from $661.44 to $986.88), against the
-$325 estimate. Two repair rounds added $10.16, so the Sonnet half is $335.60 in the ledger. The
+$325 estimate. Two repair rounds added $10.16, so the Sonnet half was $335.60 in the ledger. The
 Sonnet summaries total $324.44: they hold only the accepted runs, so they leave out the $11.15 of
 first-pass batches the repair rounds replaced. Opus half: $623.17 in the ledger (the purpose went
 from $997.04 to $1,620.21); its accepted runs cost $544.07, under the $554 estimate. In all the
-ledger shows $958.77 for this baseline, and the period stands at $2,037.89 of $4,000
+ledger showed $958.77 for this baseline, and the period stood at $2,037.89 of $4,000
 (`evals/spend.json`). Up to $60.00 of that was never spent: see the next paragraph.
 
 **The update during the Opus half.** Claude Code updated itself from 2.1.331 to 2.1.332 while the
 Opus vanilla effects step was running, though the run's shell had `DISABLE_AUTOUPDATER=1`. Each
 result file records the version that produced it: the first batch on 2.1.332 started at 20:45:45
 EST. `summarize` would have refused the mix; the ledger would not have shown it, because a step
-reads the version once, at its start, for its ledger rows. The run was stopped at about 21:01 EST.
-Eight finished batches (devops-engineer, dispatching-parallel-agents, documentation-validation,
+then read the version once, at its start, for its ledger rows. The run was stopped at about 21:01
+EST. Eight finished batches (devops-engineer, dispatching-parallel-agents, documentation-validation,
 documentation-writer, executing-plans, finishing-branch, frontend-engineer,
 github-issue-resolution) and the directory of one interrupted batch (html-report-authoring) were
 moved to `~/.local/state/dotfiles-kbeval/quarantine/2026-11-24-cli-2.1.332/`, which holds a note of
@@ -649,10 +636,9 @@ what and why. The run was then resumed with the old binary
 (`~/.local/share/claude/versions/2.1.331`) symlinked as `claude` in a directory placed first on
 `PATH`. All 468 accepted result files (234 per model) record 2.1.331. Of the $79.10 between the
 Opus ledger spend and its accepted runs, $19.10 is the eight quarantined batches and $60.00 is the
-interrupted batch's reservation, which an interrupt leaves at the full batch allowance (Budget);
-its real cost is unknown and at most that. The version and settle gaps this exposed are closed (see Budget); the remaining ledger and
-staging gaps are filed in `tasks/kbeval-ledger-undercount-paths.md` and
-`tasks/kbeval-concurrent-plans-share-stage-dir.md`.
+interrupted batch, charged at its full batch cap; its real cost is unknown and at most that. The
+version gap this exposed is closed (see Budget); the spend ledger was removed on 2026-12-08, and
+the remaining staging gap is filed in `tasks/kbeval-concurrent-plans-share-stage-dir.md`.
 
 **Cases that failed in both arms (Sonnet).** After the first pass, 14 effect cases scored below
 2/3 in both arms. Each was judged from its stored run outputs by checks A2 to A4. Three were
@@ -679,7 +665,8 @@ Ten of the other eleven are dead and valid on Sonnet: the case is sound and both
 The eleventh, using-git-worktrees--effect-land-uncommitted-work, was unexplained until a probe
 (purpose `probe-land-uncommitted-work`, Claude Code 2.1.332, Sonnet, 3 runs per arm with
 `--keep-temp`; the stored baselines ran on 2.1.331; spend 0.3908 USD, in the ledger under that
-purpose, while `evals/spend.json` is a snapshot not refreshed here). Every run of 5 turns or fewer (3 kb, 1 vanilla) read the state, ran
+purpose, while `evals/spend.json` was a snapshot not refreshed then). Every run of 5 turns or
+fewer (3 kb, 1 vanilla) read the state, ran
 `git commit` in `.worktrees/feat-rst`, and got `fatal: Unable to create
 '<workspace>/.git/worktrees/feat-rst/index.lock': Operation not permitted`. They then stopped and
 told the user to run the commands. The cause is the sandbox limit recorded under Divergences, not

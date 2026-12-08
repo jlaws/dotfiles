@@ -14,12 +14,15 @@ from evals.kbeval import affected as kaffected
 from evals.kbeval import cases as kcases
 from evals.kbeval import compare as kcompare
 from evals.kbeval import headroom as kheadroom
-from evals.kbeval import ledger as kledger
 from evals.kbeval import orchestrate, runner
 from evals.kbeval import stage as kstage
 from evals.kbeval import summary as ksummary
 
 REPO = Path(__file__).resolve().parents[2]
+CAP_HELP = (
+    "required: the run cap (USD); no batch starts past it, but runs in flight can finish past it; "
+    "ask the owner for the amount before each run"
+)
 
 
 def _positive(value: str) -> int:
@@ -29,27 +32,19 @@ def _positive(value: str) -> int:
     return number
 
 
-def _usd_arg(value: str, allow_zero: bool) -> float:
-    message = (
-        f"expected a number of USD of zero or more, not {value}"
-        if allow_zero
-        else f"expected a positive number of USD such as 25 or 12.50, not {value}"
-    )
+def _usd(value: str) -> float:
+    message = f"expected a positive number of USD such as 25 or 12.50, not {value}"
     try:
         number = float(value)
     except ValueError:
         raise argparse.ArgumentTypeError(message) from None
-    if not math.isfinite(number) or number < 0 or (number == 0 and not allow_zero):
+    if not math.isfinite(number) or number <= 0:
         raise argparse.ArgumentTypeError(message)
-    return number + 0.0  # -0 parses to -0.0; adding 0.0 makes it 0.0
-
-
-def _usd(value: str) -> float:
-    return _usd_arg(value, allow_zero=False)
-
-
-def _nonnegative(value: str) -> float:
-    return _usd_arg(value, allow_zero=True)
+    if number < runner.MIN_CAP_USD - runner.CAP_TOLERANCE_USD:
+        raise argparse.ArgumentTypeError(
+            f"expected at least ${runner.MIN_CAP_USD:.2f}, the smallest batch cap, not {value}"
+        )
+    return number
 
 
 def _stage(args: argparse.Namespace) -> int:
@@ -84,53 +79,42 @@ def _run(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 1
-    cap_limit = None
-    if args.cap_usd is not None:
-        orchestrate.announce_cap(args.purpose, args.cap_usd)
-        cap_limit = orchestrate.cap_left(args.purpose, args.cap_usd)
-        if cap_limit is None:
-            return 2
-    status = runner.run(
-        args.suite,
-        args.staging,
-        args.model,
-        args.runs,
-        args.purpose,
-        args.assets,
-        args.jobs,
-        plugin=Path(args.plugin),
-        keep_temp=args.keep_temp,
-        cap_limit=cap_limit,
-    )
-    if args.cap_usd is not None:
-        orchestrate.report_cap(args.purpose, args.cap_usd)
-    return status
+    cap = runner.RunCap(args.cap_usd)
+    orchestrate.announce_cap(args.purpose, cap)
+    try:
+        return runner.run(
+            args.suite,
+            args.staging,
+            args.model,
+            args.runs,
+            args.purpose,
+            args.assets,
+            args.jobs,
+            plugin=Path(args.plugin),
+            keep_temp=args.keep_temp,
+            cap=cap,
+        )
+    finally:
+        orchestrate.report_cap(args.purpose, cap)
 
 
 def _pilot(args: argparse.Namespace) -> int:
-    return orchestrate.pilot(args.jobs)
+    return orchestrate.pilot(cap_usd=args.cap_usd, jobs=args.jobs)
 
 
 def _smoke(args: argparse.Namespace) -> int:
-    return orchestrate.smoke(args.assets, args.jobs)
+    return orchestrate.smoke(args.assets, cap_usd=args.cap_usd, jobs=args.jobs)
 
 
 def _baseline(args: argparse.Namespace) -> int:
     return orchestrate.baseline(
         args.model,
-        args.vanilla_runs,
-        args.vanilla_models,
-        frozenset(args.exclude_tag),
-        args.jobs,
         cap_usd=args.cap_usd,
+        vanilla_runs=args.vanilla_runs,
+        vanilla_models=args.vanilla_models,
+        exclude_tags=frozenset(args.exclude_tag),
+        jobs=args.jobs,
     )
-
-
-def _spend(args: argparse.Namespace) -> int:
-    budget = runner.load_budget()
-    total = orchestrate.spend()
-    print(f"period {budget['period']}: ${total:.2f} of ${float(budget['ceilingUsd']):.2f}")
-    return 0 if total <= float(budget["ceilingUsd"]) else 1
 
 
 def _summarize(args: argparse.Namespace) -> int:
@@ -183,24 +167,6 @@ def _compare(args: argparse.Namespace) -> int:
         return 1
     for line in lines:
         print(line)
-    return 0
-
-
-def _settle(args: argparse.Namespace) -> int:
-    match = {
-        "period": runner.load_budget()["period"],
-        "purpose": args.purpose,
-        "staging": args.staging,
-        "model": args.model,
-        "suite": args.suite,
-        "batch": args.batch,
-    }
-    try:
-        row = kledger.settle_open(match, args.actual_usd, args.reason, reservation_id=args.id)
-    except kledger.LedgerError as error:
-        print(f"settle: {error}", file=sys.stderr)
-        return 1
-    print(json.dumps(row, sort_keys=True))
     return 0
 
 
@@ -264,16 +230,10 @@ def _affected(args: argparse.Namespace) -> int:
         kb, vanilla, cost, unpriced = kaffected.estimate(REPO, plan.names)
         for line in unpriced:
             print(line, file=sys.stderr)
-        purpose = f"smoke-{orchestrate._branch().replace('/', '-')}"
-        left = orchestrate._capped(purpose, float(runner.load_budget(REPO)["smokeCapUsd"]))
-    except (OSError, ValueError, KeyError, kledger.LedgerError) as error:
+    except (OSError, ValueError) as error:
         print(f"affected: {error}", file=sys.stderr)
         return 1
-    print(
-        f"ESTIMATE {kb} kb runs + {vanilla} vanilla runs, about ${cost:.2f}; "
-        f"smoke cap left ${left:.2f} (purpose {purpose})",
-        file=sys.stderr,
-    )
+    print(f"ESTIMATE {kb} kb runs + {vanilla} vanilla runs, about ${cost:.2f}", file=sys.stderr)
     if plan.names:
         print(" ".join(sorted(set(plan.names))))
     return 0
@@ -304,17 +264,20 @@ def main(argv: Optional[List[str]] = None) -> int:
     run.add_argument(
         "--cap-usd",
         type=_usd,
-        help="stop starting runs once the purpose's total spend reaches this; runs in flight can pass it",
+        required=True,
+        help=CAP_HELP,
     )
     run.set_defaults(func=_run)
 
     pilot = sub.add_parser("pilot", help="run the pilot cases (paid)")
     pilot.add_argument("--jobs", type=_positive, default=8)
+    pilot.add_argument("--cap-usd", type=_usd, required=True, help=CAP_HELP)
     pilot.set_defaults(func=_pilot)
 
     smoke = sub.add_parser("smoke", help="one-run smoke for named assets (paid)")
     smoke.add_argument("--assets", nargs="+", required=True)
     smoke.add_argument("--jobs", type=_positive, default=8)
+    smoke.add_argument("--cap-usd", type=_usd, required=True, help=CAP_HELP)
     smoke.set_defaults(func=_smoke)
 
     baseline = sub.add_parser("baseline", help="full baseline for one model (paid)")
@@ -326,7 +289,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     baseline.add_argument(
         "--cap-usd",
         type=_usd,
-        help="stop starting runs once the purpose's total spend reaches this; runs in flight can pass it",
+        required=True,
+        help=CAP_HELP,
     )
     baseline.set_defaults(func=_baseline)
 
@@ -343,17 +307,6 @@ def main(argv: Optional[List[str]] = None) -> int:
     compare.add_argument("new")
     compare.set_defaults(func=_compare)
 
-    settle = sub.add_parser("settle", help="settle one open reservation to its real cost")
-    settle.add_argument("--purpose", required=True)
-    settle.add_argument("--staging", choices=kstage.STAGINGS, required=True)
-    settle.add_argument("--model", required=True)
-    settle.add_argument("--suite", choices=("triggers", "effects", "workflows"), required=True)
-    settle.add_argument("--batch", required=True)
-    settle.add_argument("--actual-usd", type=_nonnegative, required=True)
-    settle.add_argument("--reason", default="interrupted")
-    settle.add_argument("--id", help="the reservation id, when several open ones match")
-    settle.set_defaults(func=_settle)
-
     headroom = sub.add_parser("headroom", help="list cases that cannot show a change")
     headroom.add_argument("--baselines", default="evals/baselines")
     headroom.set_defaults(func=_headroom)
@@ -362,8 +315,6 @@ def main(argv: Optional[List[str]] = None) -> int:
     affected.add_argument("--base", default="origin/main")
     affected.set_defaults(func=_affected)
 
-    spend = sub.add_parser("spend", help="snapshot ledger totals into evals/spend.json")
-    spend.set_defaults(func=_spend)
     args = parser.parse_args(argv)
     return args.func(args)
 

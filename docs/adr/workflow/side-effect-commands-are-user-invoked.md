@@ -2,7 +2,7 @@
 status: accepted
 topic: workflow
 created: 2026-11-14
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 # Side-effect commands are user-invoked
 
@@ -22,15 +22,13 @@ failed before the first turn with "The 'gpt-6.1-sol' model is not supported when
 ChatGPT account", so no run reached a skill; the hidden-target condition was not run. The source
 evidence above stands alone.
 
-A command that downloads from the network, and that nothing chains into, is user-invoked too; j-security is one.
-
 ## Decision Drivers
 * **Must not break observed flows**: commands the model or a skill invokes stay invocable
 * **Should match across harnesses** where a harness offers a control
 
 ## Decision
 
-We will make **exactly j-pr-fix, j-tdd, j-defrag, j-review-claudemd, and j-security** user-invoked:
+We will make **exactly j-pr-fix, j-tdd, j-defrag, and j-review-claudemd** user-invoked:
 - Their `.claude/commands/` files set `disable-model-invocation: true`.
 - Their `.agents/skills/cmd-j-*` twins carry `agents/openai.yaml` with implicit invocation off.
 - No chain target carries `agents/openai.yaml`.
@@ -52,7 +50,7 @@ it then fired in 6 of 6 runs of its existing should case and 10 of 12 held-out r
 runs, but in its effect cases, where the request is a refactoring task, not a question about
 refactoring, it loaded in 1 of 18 kb runs: the path exists for a direct ask and is still mostly
 unused during the work itself. j-review-claudemd runs
-only when typed. j-security has no model-invocable path; `/j-audit` remains the model-invocable review. Other Codex command skills stay implicitly invocable, as they already were in practice.
+only when typed. Other Codex command skills stay implicitly invocable, as they already were in practice.
 
 ## Ruled Out
 | Idea | Why ruled out | When |

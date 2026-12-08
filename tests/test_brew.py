@@ -122,7 +122,7 @@ class InstallPackagesTests(unittest.TestCase):
         self.assertIn(["brew", "install", "uv"], runner.argv_list())
 
     def test_installs_security_scanners_from_core(self):
-        """The scanners /j-security runs. Installed by core formula name; a tap is never added."""
+        """The free local scanners. Installed by core formula name; a tap is never added."""
         runner = FakeRunner(_brew_ok)
         install_packages(runner)
 

@@ -295,8 +295,9 @@ prefix_rule(
 )
 
 # =============================================================================
-# Denied - sudo, as in the Claude Code Bash deny list. The Claude Read(...) denies have no
-# Codex equivalent here; npm audit fix prompts instead of denying (see the npm section)
+# Denied - sudo and gh pr merge --admin, as in the Claude Code Bash deny list. The Claude
+# Read(...) denies have no Codex equivalent here; npm audit fix prompts instead of denying (see
+# the npm section)
 # =============================================================================
 
 prefix_rule(
@@ -308,4 +309,20 @@ prefix_rule(
         "sudo apt install foo",
     ],
     not_match = [],
+)
+
+# A prefix rule fixes each token's position, so only a leading --admin is caught;
+# Claude's `gh pr merge * --admin*` (flag after the PR number) has no Codex form.
+prefix_rule(
+    pattern = ["gh", "pr", "merge", "--admin"],
+    decision = "forbidden",
+    justification = "--admin bypasses branch protection; merge through the normal checks.",
+    match = [
+        "gh pr merge --admin 123",
+        "gh pr merge --admin",
+    ],
+    not_match = [
+        "gh pr merge 123",
+        "gh pr merge --squash 123",
+    ],
 )

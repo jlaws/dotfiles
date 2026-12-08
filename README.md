@@ -107,7 +107,7 @@ Before modifying or overwriting any existing file, the original is saved into th
 - **Documents and diagrams**: `mermaid-cli`, `poppler`
 - **Mac maintenance**: `mole` (app uninstall, disk analysis, build-artifact purge; run `mo clean --dry-run` first, since `clean` deletes permanently)
 - **Browser automation**: `agent-browser` (plus the Chrome binary it drives)
-- **Security scanners**: `trivy`, `semgrep`, `trufflehog` (run by `/j-security`)
+- **Security scanners**: `trivy`, `semgrep`, `trufflehog` (each repository runs them through its own make or just target)
 - **Language tools**: `uv`, `node`, `go`
 - **Language servers**: `pyright`, `gopls`, `lua-language-server` from Homebrew, `typescript-language-server` and `typescript` from npm, `rust-analyzer` as a rustup component
 - **Rust**: `rustup` from its own installer (`sh.rustup.rs`), run only when rustup is missing (neither on PATH nor in `~/.cargo/bin`), with the `rust-analyzer` component. An existing rustup just gets the component.
