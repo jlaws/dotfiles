@@ -35,6 +35,7 @@ Non-negotiable: everything inline in one `.html` file.
 - No CDNs, no external fonts, no external scripts, no remote images.
 - The file must open offline by double-click and send zero network requests.
 - One file means one attachment, one link, one thing to share.
+- HTML-escape any quoted source text, and never interpolate source text into a `<script>` block.
 
 ### Structure for Scanning
 
