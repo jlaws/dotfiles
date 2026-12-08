@@ -245,14 +245,9 @@ class InstallUserToolingTests(unittest.TestCase):
         self.assertEqual(len(installers), 1)
         self.assertEqual(len(installers[0]), 3)
         script = installers[0][2]
-        for part in (
-            "set -o pipefail",
-            "https://sh.rustup.rs",
-            "-y",
-            "--no-modify-path",
-            "--component rust-analyzer",
-        ):
-            self.assertIn(part, script)
+        self.assertTrue(script.startswith("set -o pipefail;"), script)
+        self.assertIn("https://sh.rustup.rs", script)
+        self.assertIn("| sh -s -- -y --no-modify-path --component rust-analyzer", script)
         self.assertFalse(any(argv[:2] == ["rustup", "component"] for argv in argvs))
 
     def test_adds_rust_analyzer_when_rustup_is_present(self):
@@ -313,9 +308,24 @@ class InstallUserToolingTests(unittest.TestCase):
 
     def test_dry_run_installs_no_rust(self):
         runner = FakeRunner(_no_rustup)
-        install_user_tooling(runner, home=self.home, dry_run=True)
+        with self.assertLogs("macos_setup.brew", level="INFO") as cm:
+            install_user_tooling(runner, home=self.home, dry_run=True)
 
         self.assertEqual(runner.argv_list(), [["rustup", "--version"]])
+        self.assertTrue(
+            any("would run: bash -c set -o pipefail;" in line for line in cm.output), cm.output
+        )
+
+    def test_dry_run_logs_the_component_add_when_rustup_is_present(self):
+        runner = FakeRunner()
+        with self.assertLogs("macos_setup.brew", level="INFO") as cm:
+            install_user_tooling(runner, home=self.home, dry_run=True)
+
+        self.assertEqual(runner.argv_list(), [["rustup", "--version"]])
+        self.assertTrue(
+            any("would run: rustup component add rust-analyzer" in line for line in cm.output),
+            cm.output,
+        )
 
 
 if __name__ == "__main__":
