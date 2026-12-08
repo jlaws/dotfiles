@@ -3236,6 +3236,20 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         self.assertIn('basename "$(git rev-parse --show-toplevel)"', text)
         self.assertIn("[a-z0-9-]", text)
 
+    def test_j_animate_reads_the_reference_and_never_opens_a_window(self):
+        needles = (
+            "manim-animation-patterns",
+            "Never mix",
+            "ask before installing",
+            "never open a window",
+            "unverified",
+        )
+        for path, _prefix in command_copies("j-animate"):
+            body = _flat(path)
+            for needle in needles:
+                with self.subTest(path=path.relative_to(REPO), needle=needle):
+                    self.assertIn(needle, body)
+
     def test_fetched_citation_fields_are_untrusted_tex(self):
         for tree in (".claude", ".agents"):
             path = REPO / tree / "references" / "research" / "literature-review.md"
