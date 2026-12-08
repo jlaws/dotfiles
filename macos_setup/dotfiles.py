@@ -155,6 +155,8 @@ AGENT_REMOVALS = [
     ".claude/skills/html-report-authoring",
     ".agents/skills/html-report-authoring",
     ".gemini/antigravity-cli/skills/html-report-authoring",
+    # Left by the scanner command removed in #171; the renamed review command ships no openai.yaml.
+    ".agents/skills/cmd-j-security/agents/openai.yaml",
     # Codex slash prompts retired in favor of the shared command skills.
     ".codex/prompts/j-arch.md",
     ".codex/prompts/j-audit.md",

@@ -933,6 +933,17 @@ class SyncAgentsTests(unittest.TestCase):
             with self.subTest(path=str(path)):
                 self.assertFalse(path.parent.exists())
 
+    def test_removes_stale_openai_yaml_from_cmd_j_security_but_keeps_its_skill(self):
+        self._write_repo(
+            ".agents/skills/cmd-j-security/SKILL.md", "---\nname: cmd-j-security\n---\n"
+        )
+        stale = self._write_target(".agents/skills/cmd-j-security/agents/openai.yaml", "old")
+
+        sync_agents(self.repo, self.target, self.archive)
+
+        self.assertTrue((self.target / ".agents/skills/cmd-j-security/SKILL.md").is_file())
+        self.assertFalse(stale.exists())
+
     def test_removes_the_retired_bash_output_guard_from_both_hook_trees(self):
         """The guard was deleted from the repo, but `.claude/hooks` and `.codex/hooks` sync as
         directories and syncing does not prune -- so without an AGENT_REMOVALS entry the installed
