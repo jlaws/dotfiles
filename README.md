@@ -106,6 +106,7 @@ Before modifying or overwriting any existing file, the original is saved into th
 - **Documents and diagrams**: `mermaid-cli`, `poppler`
 - **Mac maintenance**: `mole` (app uninstall, disk analysis, build-artifact purge; run `mo clean --dry-run` first, since `clean` deletes permanently)
 - **Browser automation**: `agent-browser` (plus the Chrome binary it drives)
+- **Security scanners**: `trivy`, `semgrep`, `trufflehog` (run by `/j-security`)
 - **Language tools**: `uv`, `node` (with `typescript-language-server` and `typescript` from npm)
 - **Rust and Lean**: not installed. Install rustup (with the `rust-analyzer` component) and elan
   yourself, or let the project that needs them install its pinned versions.
