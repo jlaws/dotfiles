@@ -8,7 +8,8 @@ updated: 2026-12-08
 
 ## Context
 
-The consult commands (j-cloud, j-devops, j-docs, j-frontend, j-lang, j-data) named their
+The seven consult commands measured then (j-cloud, j-devops, j-docs, j-frontend,
+j-lang, j-data, and j-arch, since merged into j-system-design) named their
 domain reference library only inside a conditional sentence: delegate to the specialist agent, which
 loads it. In the first KB eval baseline (2026-11-16, KB 479cc63) the model declined to delegate in
 all 84 kb runs of these commands, and in all 12 of j-system-design. One stored run gave the reason:
@@ -59,7 +60,7 @@ index drifts from the `.claude` agent.
 | Strip delegation | Removes a path the pilot saw fire | 2026-11-16 |
 | Leave agent indexes with gaps | Neither the agent nor its commands named files that sat in the directory; the curated agents are listed with a reason instead | 2026-11-25 |
 | Point at `agents/<agent>.md` | Costs an extra Read, and agent paths differ by tool and install | 2026-11-16 |
-| Keep `j-arch` separate | duplicate of the index `j-system-design` already carries | 2026-12 |
+| Keep `j-arch` separate | Duplicate of the index `j-system-design` already carries; its quick-consult path moved into `j-system-design` | 2026-12-08 |
 
 ## Enforcement
 - Owner: `.claude/commands/j-{cloud,devops,docs,frontend,lang,data,system-design}.md` and their
