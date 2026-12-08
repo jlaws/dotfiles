@@ -2294,6 +2294,8 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         for rule in claude_deny:
             if rule.startswith("Bash(") and rule.endswith(")"):
                 cmd = rule[len("Bash(") : -1].removesuffix(" *")
+                if "*" in cmd:
+                    continue  # Antigravity matches literal prefixes; it has no glob to mirror
                 expected = f"command({cmd})"
                 self.assertIn(expected, agy_deny, f"Missing denied command: {expected}")
             elif rule.startswith("Read(") and rule.endswith(")"):
@@ -2434,6 +2436,14 @@ class AgentConfigArchitectureTests(unittest.TestCase):
             if match:
                 codex_git.update(re.findall(r'["\']([\w-]+)["\']', match.group(1)))
         self.assertEqual(codex_git, claude_git)
+
+    def test_gh_pr_merge_admin_is_denied_in_claude(self):
+        """`gh pr merge *` is allowed; `--admin` bypasses branch protection, so deny wins."""
+        claude = json.loads((REPO / ".claude" / "settings.json").read_text())
+        permissions = claude["permissions"]
+        self.assertIn("Bash(gh pr merge *)", permissions["allow"])
+        for rule in ("Bash(gh pr merge --admin*)", "Bash(gh pr merge * --admin*)"):
+            self.assertIn(rule, permissions["deny"])
 
     def test_npm_audit_fix_is_denied_or_prompted_in_every_tree(self):
         """`npm audit *` also matches `npm audit fix`, which runs an install and its scripts."""

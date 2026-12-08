@@ -93,6 +93,8 @@
       "Bash(sudo *)",
       "Bash(npm audit fix *)",
       "Bash(npm audit fix)",
+      "Bash(gh pr merge --admin*)",
+      "Bash(gh pr merge * --admin*)",
       "Read(./.git/config)",
       "Read(~/.ssh/**)",
       "Read(~/.aws/**)"
