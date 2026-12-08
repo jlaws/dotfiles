@@ -139,11 +139,11 @@ USD, default none); the kb staging always runs three times per case.
 reserve uses (measured by the pilot below):
 
 ```json
-{"period": "initial-baseline-2026-11", "ceilingUsd": 4000, "smokeCapUsd": 40, "p95RunUsd": 1.0}
+{"period": "initial-baseline-2026-11", "ceilingUsd": 4000, "smokeCapUsd": 1000, "p95RunUsd": 1.0}
 ```
 
 The owner raised the ceiling from 2500 to 4000 USD on 2026-11-23 for the fan-out experiment and the
-2026-12 baseline.
+2026-12 baseline. The owner raised the smoke cap from 40 to 1000 USD on 2026-12-07.
 
 A new period needs a committed bump that the user approves. The spend ledger is machine-local, at
 `${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-kbeval/ledger.jsonl`, and every append holds an
