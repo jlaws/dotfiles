@@ -1,5 +1,4 @@
 {
-  "skillListingBudgetFraction": 0.03,
   "env": {
     "ENABLE_TOOL_SEARCH": "true",
     "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
