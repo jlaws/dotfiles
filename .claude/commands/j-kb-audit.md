@@ -3,7 +3,7 @@ name: j-kb-audit
 description: "Audit the agent knowledge base: skills, commands, agents, references, config, agent-config security, and CLAUDE.md against recent conversations. Use when validating KB changes or tuning CLAUDE.md."
 argument-hint: "<kb [skills|commands|agents|references|config|path] | security [secrets|permissions|injection|path] | claudemd [global|local|N] | adoption | memory>"
 disable-model-invocation: true
-allowed-tools: Bash(python3 ~/.claude/scripts/audit.py *), Bash(python3 ~/.claude/scripts/adoption.py *), Bash(python3 ~/.claude/scripts/memory.py*)
+allowed-tools: Bash(python3 ~/.claude/scripts/audit.py *), Bash(python3 ~/.claude/scripts/adoption.py *), Bash(python3 ~/.claude/scripts/memory.py), Bash(python3 ~/.claude/scripts/memory.py *)
 ---
 
 Mode and scope: $ARGUMENTS
