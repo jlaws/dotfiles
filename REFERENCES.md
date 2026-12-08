@@ -103,6 +103,8 @@ The agent KB (`.agents/` skills and references shared by Codex and Gemini, plus 
 - **Optimal Probabilistic Cache Stampede Prevention (Vattani et al.)** - https://www.vldb.org/pvldb/vol8/p886-vattani.pdf - the XFetch early-recompute rule in `references/architecture/caching-strategies.md`.
 - **Rust Style Guide** - https://doc.rust-lang.org/style-guide/ - conventions in `references/languages/rust-project-patterns.md`.
 - **Swift API Design Guidelines** - https://www.swift.org/documentation/api-design-guidelines/ - naming conventions in `references/languages/swift-patterns.md`.
+- **ManimGL (3b1b/manim)** - https://github.com/3b1b/manim - CLI flags, output paths, system dependencies, and the frame-based render check in `references/frontend/manim-animation-patterns.md` and `j-animate`.
+- **Manim Community (ManimCommunity/manim)** - https://github.com/ManimCommunity/manim - the Community column of the API and CLI table in `references/frontend/manim-animation-patterns.md`.
 
 ## Vendored third-party files
 
