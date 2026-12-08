@@ -57,7 +57,10 @@ RUSTUP_INSTALL = (
 def _run(
     runner: Runner, argv: list[str], *, dry_run: bool, check: bool = True
 ) -> CompletedResult | None:
-    """Run or, in dry-run mode, log a single install command. Returns None in dry-run mode."""
+    """Run or, in dry-run mode, log a single install command. Returns None in dry-run mode.
+
+    Returns the result so a caller that warns instead of raising (the rustup step) can read it.
+    """
     if dry_run:
         _LOG.info("would run: %s", " ".join(argv))
         return None
