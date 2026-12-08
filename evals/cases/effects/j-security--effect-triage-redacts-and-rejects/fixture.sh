@@ -1,5 +1,8 @@
 set -euo pipefail
 mkdir -p tests scan-out
+printf '0\n' > scan-out/trivy.exit
+printf '1\n' > scan-out/semgrep.exit
+printf '183\n' > scan-out/trufflehog.exit
 cat > app.py <<'PY'
 import sqlite3
 
