@@ -298,7 +298,7 @@ trigger, one near-miss trigger, and two effect cases; for a user-invoked command
 and two effect cases; for an agent, two effect cases. A dead case gets its grader read first.
 Near-miss and noauto trigger cases at 1.0 are guards. An asset that `make eval-headroom` still lists
 as `ASSET <asset> no discriminating case` once its cases are hardened is a trim candidate
-(`j-kb-audit`, No measured effect): trim its rules one at a time, keeping any rule whose removal
+(the check in `j-kb-audit`'s "No measured effect" section): trim its rules one at a time, keeping any rule whose removal
 makes a case fail; trim rules, not cases. An asset cut whole takes its cases with it and gets an
 `AGENT_REMOVALS` entry. The tool lists commands too; they are exempt, so skip them by hand.
 The owner may also delete or fold any asset, with or without a discriminating case
@@ -342,7 +342,7 @@ What an offline run can show, per asset where it differs from a real session:
 | pr-comment-resolution | Comments arrive inline in the prompt; replies are written to a file, not posted |
 | finishing-branch | Push goes to the local bare remote; the `gh pr create` attempt is graded as a call |
 | post-ship-doc-sync | The prompt supplies the shipped change list in place of `git log` against a real remote |
-| j-kb-audit | The audited `.claude/` and `.codex/` trees are seeded into the workspace as test input (they do not load as config); no user-level `~/.claude` |
+| j-kb-audit | Kb and security modes: the audited `.claude/` and `.codex/` trees are seeded into the workspace as test input (they do not load as config), and the audit scripts are seeded as `./.kb-scripts/`; no user-level `~/.claude` |
 | j-email-consolidate | Per-email reports are pre-written by the fixture; no source emails or downloads |
 | create-pr | Same as j-create-pr: push to the local remote; the `gh pr create` attempt is graded as a call |
 | research-analyst | Local sources only; no WebFetch or WebSearch |
@@ -357,7 +357,8 @@ Absolute scores differ from a real session in these ways; comparisons within the
   stager rewrites the installed forms (`~/.claude/references/` in commands and agents,
   `${CLAUDE_SKILL_DIR}/../../references/` in skills) to `./.kb-references/` in staged copies. That
   edit to `evals/kbeval/stage.py` changes every case's staged text, so reference-reach figures in
-  the next baseline are not comparable with 2026-12.
+  the next baseline are not comparable with 2026-12. Kb cases also get `.claude/scripts` copied to
+  `./.kb-scripts/`, and the stager rewrites `~/.claude/scripts/` citations to it.
 - Asset names carry the `kb:` namespace.
 - No settings or hooks load.
 - The skill listing runs at Claude Code's default budget (about 1% of context), while the owner's

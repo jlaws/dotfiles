@@ -181,7 +181,8 @@ a score against a bare model cannot measure (the tool lists them too; skip them 
 
 `.agents/` holds Codex workflow and `cmd-j-*` command skills plus the shared Codex and Antigravity
 reference tree, and `.gemini/antigravity-cli/skills/` holds Antigravity workflow and `j-*` command
-skills. Claude commands, skills, agents, and references live under `.claude/`, and each tool owns its
+skills. Claude commands, skills, agents, and references live under `.claude/`, with the audit's own
+scripts in `.claude/scripts/` (`audit.py`, `adoption.py`, `memory.py`), and each tool owns its
 native agent definitions. Deprecated Codex prompt copies are not part of the command set.
 
 **Skill and reference bodies intentionally diverge per harness.** `.claude/`, `.agents/skills/`, and

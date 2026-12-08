@@ -25,7 +25,7 @@ We will let **the owner delete or fold any KB asset**, and fold single-consumer 
 - A skill whose only consumer is one command is folded into that command, in all three trees in one commit.
 - A deleted non-`j-` skill gets `AGENT_REMOVALS` entries for its directory in `.claude/skills`, `.agents/skills`, and `.gemini/antigravity-cli/skills`. Deleted or renamed `j-*` commands need none; the orphan globs prune them.
 - Guidance that outlives its skill moves to a reference, present in both reference trees with the same headings.
-- Non-markdown helper files (graph sources, render scripts) are dropped with the skill.
+- Helper scripts the folding command still runs move to `.claude/scripts/` (synced to `~/.claude/scripts/`); other non-markdown helper files (graph sources, render scripts) are dropped with the skill.
 
 ## Rationale
 

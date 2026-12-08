@@ -46,8 +46,8 @@ model. To route them cheaper, start the session with `claude --model sonnet`, or
 to a sonnet-pinned agent. Commands that were pinned to `opus` for design work run on whatever the
 session uses, including Sonnet. Commands that were pinned to `high` or `xhigh` (design, debugging,
 review, and audit commands) now run at the session's effort; raise it for the session with `/effort`
-when a task needs more. That includes the inline passes of `j-audit` and `j-kb-audit`; the config
-audit's report now carries a `Scanned:` coverage line and a BLOCKED verdict so a shallow run shows.
+when a task needs more. That includes the inline passes of `j-audit` and `j-kb-audit`; the security
+mode's report now carries a `Scanned:` coverage line and a BLOCKED verdict so a shallow run shows.
 
 ## Ruled Out
 
