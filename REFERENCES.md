@@ -60,6 +60,7 @@ The agent KB (`.agents/` skills and references shared by Codex and Gemini, plus 
 - **codex-security (OpenAI)** - https://github.com/openai/codex-security - the attacker-access severity anchor in `references/security/vulnerability-review-pipeline.md`; the load-time shell command check in `config-security-audit`.
 - **strix (usestrix)** - https://github.com/usestrix/strix - the named-control rule for rejecting a candidate in `references/security/vulnerability-review-pipeline.md`.
 - **Trivy (Aqua Security)** - https://github.com/aquasecurity/trivy - scan flags, exit codes, and telemetry switches in `references/security/scanner-run-playbook.md`.
+- **Trivy advisory GHSA-69fq-xp46-6x23 (Aqua Security)** - https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23 - the custom `aquasecurity/trivy` tap compromised in the v0.69.4 release while the homebrew-core formula builds from source, behind the never-a-tap install rule in `references/security/scanner-run-playbook.md` and the tap row in `docs/adr/workflow/security-scans-run-free-local-tools.md`.
 - **Semgrep** - https://github.com/semgrep/semgrep - scan flags, exit codes, and metrics switches in `references/security/scanner-run-playbook.md`.
 - **TruffleHog (Truffle Security)** - https://github.com/trufflesecurity/trufflehog - scan flags, exit codes, and the verification and self-update switches in `references/security/scanner-run-playbook.md`.
 

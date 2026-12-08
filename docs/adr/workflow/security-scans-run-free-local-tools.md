@@ -56,7 +56,7 @@ internal use only, so they are never vendored into the KB.
 | `semgrep --config auto` | Sends the project URL and refuses to run with metrics off | 2026-12-07 |
 | A KB command that runs the scanners | The owner: "they should be run by the repo itself using a make or just command" | 2026-12-08 |
 | Allow-list entries for the scanners | Skills and settings do not pre-approve tools (`skills-do-not-pre-approve-tools.md`) | 2026-12-07 |
-| The `aquasecurity/trivy` tap | Reported compromised; the core formula was not | 2026-12-07 |
+| The `aquasecurity/trivy` tap | Compromised in the v0.69.4 release (GHSA-69fq-xp46-6x23); the homebrew-core formula builds from source | 2026-12-07 |
 
 ## Enforcement
 - Owner: `macos_setup/brew.py`, `references/security/scanner-run-playbook.md`
