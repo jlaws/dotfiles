@@ -65,7 +65,7 @@ the model can no longer reach their logic on its own. Other Codex command skills
 | Flag every command except the chain targets | Breaks the observed Skill-tool flows | 2026-11-14 |
 | Flag none | Leaves unused side-effect commands model-invocable | 2026-11-14 |
 | Flag side-effect commands only | A command such as j-kb-audit, which audits and edits only what the owner approves and only makes sense when the owner types it, would stay model-invocable | 2026-12-08 |
-| Keep the `pr-comment-resolution` skill as Claude's path to the j-pr-fix method | Its only consumer is the command, so the method lives in `j-pr-fix`; folded in 2026-12 | 2026-12-08 |
+| Keep the `pr-comment-resolution` skill as Claude's path to the j-pr-fix method | The owner chose to fold it into `j-pr-fix` under the owner-may-fold clause of `single-consumer-skills-live-in-their-command.md`; folded 2026-12-08 | 2026-12-08 |
 | Keep the inert `.agents` key | No harness reads it | 2026-11-14 |
 | Turn off implicit invocation for `cmd-j-diff-review` | The executing-plans, subagent-driven-development, cmd-j-execute-plan, and cmd-j-next chains reach it by a model-written `$cmd-j-diff-review` | 2026-11-25 |
 
