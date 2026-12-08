@@ -289,7 +289,8 @@ ALWAYS_LOADED_CEILINGS = {
 
 # Model-invocable `.claude` skill and command names and descriptions share Claude Code's listing
 # budget, 1% of the context window. For a 200,000-token window that is 2,000 tokens, about 8,000
-# chars at 4 chars/token; the 1,000-char gap covers the eval sandbox's `kb:` prefix and separators.
+# chars at 4 chars/token; the 1,000-char gap covers the eval sandbox's `kb:` prefix, separators,
+# and slack for error in the assumed budget.
 # Bump deliberately (docs/adr/context-efficiency/skill-listing-stays-under-the-default-budget.md).
 SKILL_LISTING_CEILING_CHARS = 7000
 # A user-only command: its description stays out of the listing.
@@ -630,8 +631,9 @@ def description(path: Path) -> str:
 def listing_entries(claude_root: Path) -> list[tuple[str, str]]:
     """(name, description) for every model-invocable skill and command under a `.claude` root.
 
-    Every `skills/*/SKILL.md` counts; a `commands/*.md` counts unless its frontmatter sets
+    A `skills/*/SKILL.md` or `commands/*.md` counts unless its frontmatter sets
     `disable-model-invocation: true`. Only the frontmatter is read, so flag text in a body is inert.
+    A missing or multi-line (`>`, `|`) description raises, since either would undercount.
     """
     paths = sorted(claude_root.glob("skills/*/SKILL.md")) + sorted(
         claude_root.glob("commands/*.md")
@@ -639,11 +641,13 @@ def listing_entries(claude_root: Path) -> list[tuple[str, str]]:
     entries = []
     for path in paths:
         block = frontmatter_block(path)
-        if path.parent.name == "commands" and USER_ONLY_FLAG.search(block):
+        if USER_ONLY_FLAG.search(block):
             continue
         name = path.parent.name if path.name == "SKILL.md" else path.stem
         match = FRONTMATTER_DESCRIPTION.search(block)
-        entries.append((name, match.group(1) if match else ""))
+        if match is None or match.group(1).strip() in ("", ">", "|", ">-", "|-"):
+            raise AssertionError(f"missing or multi-line description: {path}")
+        entries.append((name, match.group(1)))
     return entries
 
 
@@ -1029,7 +1033,10 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         entries = listing_entries(REPO / ".claude")
         self.assertGreater(len(entries), 0, "no listing entries found; the check is vacuous")
         names = [name for name, _ in entries]
-        self.assertNotIn("j-tdd", names)
+        self.assertTrue(
+            USER_ONLY_COMMANDS.isdisjoint(names),
+            f"user-only commands in the listing: {sorted(USER_ONLY_COMMANDS & set(names))}",
+        )
         total = sum(len(name) + len(text) for name, text in entries)
         largest = sorted(entries, key=lambda e: len(e[0]) + len(e[1]), reverse=True)[:5]
         detail = ", ".join(f"{name}={len(name) + len(text)}" for name, text in largest)
@@ -1060,6 +1067,10 @@ class AgentConfigArchitectureTests(unittest.TestCase):
             (commands / "off.md").write_text(
                 '---\ndescription: "mno"\ndisable-model-invocation: false\n---\nbody\n'
             )
+            (root / "skills" / "hidden").mkdir()
+            (root / "skills" / "hidden" / "SKILL.md").write_text(
+                '---\nname: hidden\ndescription: "yyyy"\ndisable-model-invocation: true\n---\n'
+            )
             entries = listing_entries(root)
         self.assertEqual(
             sorted(entries),
@@ -1067,6 +1078,14 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         )
         # names count: 2+4 + 3+3 + 5+6 + 6+2 = 31
         self.assertEqual(sum(len(n) + len(d) for n, d in entries), 31)
+
+    def test_listing_entries_reject_undercounted_descriptions(self):
+        for text in ("---\nname: x\n---\nbody\n", "---\ndescription: >\n  long text\n---\n"):
+            with self.subTest(text=text), tempfile.TemporaryDirectory() as tmp:
+                (Path(tmp) / "commands").mkdir()
+                (Path(tmp) / "commands" / "x.md").write_text(text)
+                with self.assertRaisesRegex(AssertionError, "missing or multi-line"):
+                    listing_entries(Path(tmp))
 
     def test_byte_ceiling_never_reaches_the_safety_lines(self):
         """The ceiling tells a future editor to cut something. These are not cuttable: each prevents
