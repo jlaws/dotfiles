@@ -102,7 +102,7 @@ In Claude Code, path rules are checked only as `Read(path)` and `Edit(path)`. `E
 | Practice | Why |
 |----------|-----|
 | Start minimal, expand as needed | Prevents accidental damage to files outside scope |
-| Deny reads of secret files, one rule per variant | A `Read` deny keeps the file tools, and the file commands the harness recognizes in a shell call (`cat`, `head`, `tail`, `sed`), from reading the secret, and also blocks edits and writes to that path. A script or a recursive search that opens the file itself is not covered. `.env*` would hide `.env.example` too, and no allow rule can bring it back |
+| Deny reads of secret files, one rule per variant | A `Read` deny keeps the file tools, and the file commands the harness recognizes in a shell call (`cat`, `head`, `tail`, `sed`), from reading the secret, and also blocks edits and writes to that path. A script or a recursive search that opens the file itself is not covered. `.env*` would hide `.env.example` too, and no allow rule can bring it back. List every variant the repository uses, since an unlisted variant stays readable |
 | Deny force push | Protects shared branch history |
 | Use `settings.local.json` for personal prefs | Keeps project settings clean for the team |
 | Deny `dist/`, `build/`, `node_modules/` writes | Generated directories shouldn't be hand-edited |
@@ -112,7 +112,7 @@ In Claude Code, path rules are checked only as `Read(path)` and `Edit(path)`. `E
 When Claude says "permission denied":
 
 1. Check which settings file has the relevant rule: `cat .claude/settings.json`
-2. Verify deny doesn't shadow your allow (a deny or ask rule shadows your allow)
+2. Verify no deny or ask rule matches first (an ask rule prompts instead of allowing)
 3. Check glob pattern matches the actual file path
 4. Look for enterprise-level overrides in managed settings
 
