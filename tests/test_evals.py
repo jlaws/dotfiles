@@ -1675,7 +1675,7 @@ class RunnerBatchTests(RunnerCase):
         self.assertEqual([case_arg(c) for c in cli.calls], ["wf--demo-chain"])
 
     def test_cap_is_the_run_cap_left_minus_the_in_flight_reserve(self):
-        # reserve: min(8 jobs, 1 case x 3 runs) x $5 p95 = $15
+        # reserve: min(8 jobs, 1 case x 3 runs) x $5 p95 (run_suite's p95, not the default) = $15
         cli = FakeCli(lambda args: (result_doc({"x": [None]}, cost=20.0), 0, ""))
         self.run_suite(cli, assets=("j-demo", "demo-skill"), cap=krunner.RunCap(40.0))
         caps = [c[c.index("--max-cost-usd") + 1] for c in cli.calls]
@@ -1686,6 +1686,14 @@ class RunnerBatchTests(RunnerCase):
         self.assertEqual(code, 2)
         self.assertEqual(cli.calls, [])
         self.assertIn("run cap $10.00", err)
+
+    def test_omitting_p95_uses_the_module_default(self):
+        cli = FakeCli(lambda args: (result_doc({}), 0, ""))
+        options = {k: v for k, v in self.options().items() if k != "p95"}
+        with mock.patch.object(krunner, "P95_RUN_USD", 2.5):
+            batches = krunner._Batches("effects", "kb", MODEL, 3, "test", 8, cli, options)
+        self.assertEqual(batches.p95, 2.5)
+        self.assertEqual(batches.reserve(1), 3 * 2.5)
 
     def test_one_run_cap_spans_runner_calls(self):
         cap = krunner.RunCap(100.0)
