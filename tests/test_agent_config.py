@@ -2836,9 +2836,7 @@ class AgentConfigArchitectureTests(unittest.TestCase):
 
     def test_pr_bodies_state_merge_danger(self):
         skills = tuple(
-            root / name / "SKILL.md"
-            for root in SKILL_TREE_ROOTS
-            for name in ("finishing-branch", "github-issue-resolution")
+            root / name / "SKILL.md" for root in SKILL_TREE_ROOTS for name in ("finishing-branch",)
         )
         agents = (
             REPO / ".claude" / "agents" / "create-pr.md",

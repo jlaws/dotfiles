@@ -28,7 +28,12 @@ from macos_setup.dotfiles import (
 
 # Non-j skills deleted from the repo. Each needs a directory entry per tree in AGENT_REMOVALS,
 # because skill directories sync without pruning and an installed copy keeps using listing budget.
-RETIRED_SKILLS = ("project-scaffolding",)
+RETIRED_SKILLS = (
+    "project-scaffolding",
+    "github-issue-resolution",
+    "dependency-upgrade",
+    "code-migration",
+)
 
 RETIRED_CODEX_PROMPTS = (
     "j-arch.md",

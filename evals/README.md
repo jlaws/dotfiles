@@ -88,7 +88,7 @@ results are combined; `--effects` takes the one purpose that holds the tuned eff
 compared with purpose `baseline`. For the tuning round recorded under Asset determination:
 
 ```bash
-python3 -m evals.kbeval.hillclimb adopt --asset code-migration \
+python3 -m evals.kbeval.hillclimb adopt --asset refactoring-and-debt \
   --before trigger-recall-base trigger-recall-held-base \
   --after trigger-recall-final trigger-recall-held-final --effects trigger-recall-effects
 ```
@@ -339,11 +339,9 @@ What an offline run can show, per asset where it differs from a real session:
 | j-plan | No plan mode; the prompt names a git-ignored plan file to use in its place |
 | j-paper, j-explain | Local sources only |
 | j-email-analysis | No downloads |
-| github-issue-resolution | The issue text arrives inline in the prompt; no `gh` |
 | pr-comment-resolution | Comments arrive inline in the prompt; replies are written to a file, not posted |
 | finishing-branch | Push goes to the local bare remote; the `gh pr create` attempt is graded as a call |
 | post-ship-doc-sync | The prompt supplies the shipped change list in place of `git log` against a real remote |
-| dependency-upgrade | No package downloads; the case grades the upgrade plan and edits, not an install |
 | j-config-audit | The audited `.claude/` and `.codex/` trees are seeded into the workspace as test input (they do not load as config); no user-level `~/.claude` |
 | j-email-consolidate | Per-email reports are pre-written by the fixture; no source emails or downloads |
 | create-pr | Same as j-create-pr: push to the local remote; the `gh pr create` attempt is graded as a call |

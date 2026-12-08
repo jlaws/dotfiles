@@ -157,4 +157,3 @@ See references/security/ci-and-supply-chain.md for CI pipeline integration, seve
 
 - **security:security-analysis**: SAST scanning, vulnerability detection, threat modeling
 - **security:secrets-management**: preventing secrets from leaking into dependencies
-- **migration:dependency-upgrade**: strategies for upgrading major dependency versions
