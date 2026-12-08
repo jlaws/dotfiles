@@ -3244,9 +3244,9 @@ class AgentConfigArchitectureTests(unittest.TestCase):
             "never open a window",
             "unverified",
         )
-        for path, _prefix in command_copies("j-animate"):
+        for path, prefix in command_copies("j-animate"):
             body = _flat(path)
-            for needle in needles:
+            for needle in (*needles, f"{prefix}frontend/manim-animation-patterns.md"):
                 with self.subTest(path=path.relative_to(REPO), needle=needle):
                     self.assertIn(needle, body)
 
