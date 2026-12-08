@@ -532,6 +532,17 @@ class SyncAgentsTests(unittest.TestCase):
         self.assertIn('model = "gpt-6-astra"', codex_res)
         self.assertIn('machine_id = "local1"', codex_res)
 
+    def test_sync_copies_the_claude_scripts_directory(self) -> None:
+        script = self.repo / ".claude" / "scripts" / "audit.py"
+        script.parent.mkdir(parents=True, exist_ok=True)
+        script.write_bytes(b"print('audit')\n")
+
+        sync_agents(self.repo, self.target, self.archive)
+
+        self.assertEqual(
+            (self.target / ".claude/scripts/audit.py").read_bytes(), script.read_bytes()
+        )
+
     def test_sync_agents_dry_run_previews_merge_without_writing(self) -> None:
         target_claude = self._write_target(".claude/settings.json", '{"outputStyle": "Verbose"}\n')
         repo_claude = self.repo / ".claude" / "settings.json"

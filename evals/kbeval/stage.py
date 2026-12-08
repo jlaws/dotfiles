@@ -34,6 +34,8 @@ REFS_NOTE = "KB references are at {where}<p>; they are not project files."
 # each becomes the workspace copy the seed script writes.
 INSTALLED_REFERENCE_PREFIXES = ("${CLAUDE_SKILL_DIR}/../../references/", "~/.claude/references/")
 WORKSPACE_REFERENCES = "./.kb-references/"
+INSTALLED_SCRIPTS_PREFIX = "~/.claude/scripts/"
+WORKSPACE_SCRIPTS = "./.kb-scripts/"
 AGENT_PREFIX = "Tell the agent: "
 GIT_SHIM_DIR = "/usr/bin"  # macOS's git shim calls xcrun, which the run's sandbox blocks
 GIT_NOTE = "In this sandbox `/usr/bin/git` fails; run git as `{git}`."
@@ -74,7 +76,10 @@ def source_digest(repo: Path, staging: str, exclude_tags: frozenset) -> str:
     ]
     if staging == "kb":
         claude = repo / ".claude"
-        paths += [claude / n for n in ("skills", "commands", "agents", "references", "CLAUDE.md")]
+        paths += [
+            claude / n
+            for n in ("skills", "commands", "agents", "references", "scripts", "CLAUDE.md")
+        ]
     for path in paths:
         _hash_tree(digest, path, repo)
     return digest.hexdigest()
@@ -104,10 +109,10 @@ def staleness(repo: Path, plugin: Path) -> Optional[str]:
 
 
 def _localize_references(text: str) -> str:
-    """Replace each installed reference prefix with the workspace copy's path."""
+    """Replace each installed reference and script prefix with the workspace copy's path."""
     for prefix in INSTALLED_REFERENCE_PREFIXES:
         text = text.replace(prefix, WORKSPACE_REFERENCES)
-    return text
+    return text.replace(INSTALLED_SCRIPTS_PREFIX, WORKSPACE_SCRIPTS)
 
 
 def stage(repo: Path, out: Path, staging: str, exclude_tags: frozenset = frozenset()) -> Path:
@@ -145,6 +150,7 @@ def stage(repo: Path, out: Path, staging: str, exclude_tags: frozenset = frozens
 
     claude = repo / ".claude"
     refs = plugin / "_kb" / "references"
+    scripts = plugin / "_kb" / "scripts"
     if staging == "kb":
         for component in ("skills", "commands", "agents"):
             shutil.copytree(claude / component, plugin / component, ignore=IGNORE)
@@ -158,7 +164,10 @@ def stage(repo: Path, out: Path, staging: str, exclude_tags: frozenset = frozens
                             f"refsMode {refs_mode!r} has no shared path to rewrite them to"
                         )
                     staged.write_text(localized, encoding="utf-8")
-                left = [p for p in INSTALLED_REFERENCE_PREFIXES if p in localized]
+                left = [
+                    p for p in (*INSTALLED_REFERENCE_PREFIXES, INSTALLED_SCRIPTS_PREFIX)
+                    if p in localized
+                ]  # fmt: skip
                 if left:
                     raise StageError(
                         f"{staged.relative_to(plugin)} still cites installed prefix {left[0]}"
@@ -170,6 +179,8 @@ def stage(repo: Path, out: Path, staging: str, exclude_tags: frozenset = frozens
                     re.sub(r"(?m)^disable-model-invocation:.*\n", "", text), encoding="utf-8"
                 )
         shutil.copytree(claude / "references", refs, ignore=IGNORE)
+        if (claude / "scripts").is_dir():
+            shutil.copytree(claude / "scripts", scripts, ignore=IGNORE)
         shutil.copy2(claude / "CLAUDE.md", plugin / "_kb" / "CLAUDE.md")
         shutil.copy2(repo / "evals" / "harness.json", plugin / "_kb" / "harness.json")
     fixtures = plugin / "_kb" / "fixtures"
@@ -203,7 +214,8 @@ def stage(repo: Path, out: Path, staging: str, exclude_tags: frozenset = frozens
         _write_prompt(case, dest, staging, command_form, system, where)
         _write_case_yaml(case, dest, add_refs)
         seed_refs = refs if staging == "kb" and refs_mode == "workspace" else None
-        _write_seed(case, dest, fixtures, seed_refs)
+        seed_scripts = scripts if seed_refs is not None and scripts.is_dir() else None
+        _write_seed(case, dest, fixtures, seed_refs, seed_scripts)
     return plugin
 
 
@@ -282,7 +294,7 @@ def _quote(path: Path) -> str:
     return "'" + str(path).replace("'", "'\\''") + "'"
 
 
-def _write_seed(case: Case, dest: Path, fixtures: Path, refs) -> None:
+def _write_seed(case: Case, dest: Path, fixtures: Path, refs, scripts) -> None:
     # The fixture runs as the user, so keep the user's git config (signing, hooks, templates) out.
     lines = [
         "#!/bin/bash",
@@ -300,6 +312,13 @@ def _write_seed(case: Case, dest: Path, fixtures: Path, refs) -> None:
         lines.append(f"cp -R {_quote(refs)}/. .kb-references/")
         lines.append(
             "if [ -d .git ]; then mkdir -p .git/info; printf '%s\\n' .kb-references >> "
+            ".git/info/exclude; fi"
+        )
+    if scripts is not None:
+        lines.append("mkdir -p .kb-scripts")
+        lines.append(f"cp -R {_quote(scripts)}/. .kb-scripts/")
+        lines.append(
+            "if [ -d .git ]; then mkdir -p .git/info; printf '%s\\n' .kb-scripts >> "
             ".git/info/exclude; fi"
         )
     seed = dest / "seed.sh"

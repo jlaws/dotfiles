@@ -24,7 +24,8 @@ We will **stage the Claude tree into two temporary plugins and run each with `--
 - `kb`: skills, commands, and agents. `.claude/CLAUDE.md` plus two harness notes go in through each
   case's `append_system_prompt`; an agent case's task also carries the reference-path note, because
   a dispatched agent does not see that system prompt. References are copied into each run's
-  workspace by a scaffold.
+  workspace by a scaffold. `.claude/scripts/`, when present, is seeded the same way as
+  `./.kb-scripts/`, and staged assets citing `~/.claude/scripts/` are rewritten to it.
 - `vanilla`: an empty plugin, which is plain Claude.
 
 Delta is kb minus vanilla, computed on result graders only. There are three suites (triggers,

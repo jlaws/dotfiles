@@ -50,6 +50,7 @@ AGENT_SYNC = [
     (".claude/commands", ".claude/commands"),
     (".claude/skills", ".claude/skills"),
     (".claude/references", ".claude/references"),
+    (".claude/scripts", ".claude/scripts"),
     (".codex/AGENTS.md", ".codex/AGENTS.md"),
     (".codex/config.toml", ".codex/config.toml"),
     (".codex/agents", ".codex/agents"),
