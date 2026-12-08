@@ -10,8 +10,8 @@ updated: 2026-12-08
 
 Every skill adds its name and description to the listing that loads on each request. A skill whose
 only consumer is one command spends that budget for no gain: the command already loads on demand and
-can carry the body itself. The headroom policy in `evals/README.md` told maintainers to trim rules
-and never delete an asset that lacks a discriminating case. That default kept low-value assets
+can carry the body itself. The headroom policy in `evals/README.md` defaulted to trimming rules, not
+cases, and cutting an asset whole needed no owner rule. That default kept low-value assets
 alive and left the listing over its budget.
 
 ## Decision Drivers
@@ -41,14 +41,15 @@ entries stop a stale install from holding listing budget after the repo drops th
 ## Ruled Out
 | Idea | Why ruled out | When |
 |------|---------------|------|
-| No discriminating case means trim rules, never delete the asset | owner, 2026-12-08: delete and merge first, then trim | 2026-12-08 |
+| No discriminating case means trim rules, not cases, by default | owner, 2026-12-08: delete and merge first, then trim | 2026-12-08 |
 
 ## Enforcement
 - Owner: `evals/README.md`
-- Pinned by: `tests/test_agent_config.py` (three-tree parity) and `tests/test_dotfiles.py` (removal entries)
+- Pinned by: `tests/test_dotfiles.py` pins removal entries for the skills listed in `RETIRED_SKILLS`
 
 ## Reversal Conditions
 A folded skill gains a second consumer, so its body is no longer read by one command alone.
+A deleted asset's behavior is missed in practice (an eval case or a session shows plain Claude failing what the asset fixed); restore it from git history with a discriminating case.
 
 ## Related
 - [Skills do not pre-approve tools](skills-do-not-pre-approve-tools.md)

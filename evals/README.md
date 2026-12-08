@@ -301,7 +301,7 @@ as `ASSET <asset> no discriminating case` once its cases are hardened is a trim 
 (`skill-audit`, No measured effect): trim its rules one at a time, keeping any rule whose removal
 makes a case fail; trim rules, not cases. An asset cut whole takes its cases with it and gets an
 `AGENT_REMOVALS` entry. The tool lists commands too; they are exempt, so skip them by hand.
-The owner may also delete or fold an asset with no discriminating case
+The owner may also delete or fold any asset, with or without a discriminating case
 (`docs/adr/workflow/single-consumer-skills-live-in-their-command.md`).
 
 **Hard cases.**

@@ -14,7 +14,7 @@ reads the entire conversation history with no cache hits. The session model resu
 prompt" (code.claude.com/docs/en/prompt-caching, 2026-10-02). Whenever a pin differed from the
 session model, invoking the command mid-session paid that miss. The pin also covered only the
 command's first turn: in an interactive command (`j-brainstorm`, `j-plan`), every later
-answer ran on the session model anyway. `writing-skills` already told authors to leave `model` unset, and the
+answer ran on the session model anyway. the KB's authoring guidance already told authors to leave `model` unset, and the
 commands contradicted it. Anthropic's [cost-and-intelligence guide](https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence)
 (fetched 2026-10-02) ranks caching as the largest cost lever.
 
