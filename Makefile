@@ -48,7 +48,10 @@ J ?= 8
 VANILLA_RUNS ?= 3
 VANILLA_MODELS ?= claude-opus-5-5 claude-sonnet-5-5
 EXCLUDE_TAGS ?=
-NEED_CAP = $(if $(CAP),,$(error CAP is required: ask the owner how much this run may spend, then pass CAP=<usd>))
+# CAP must come from the make command line (not the environment) and be digits with at most one dot.
+CAP_REST = $(subst 0,,$(subst 1,,$(subst 2,,$(subst 3,,$(subst 4,,$(subst 5,,$(subst 6,,$(subst 7,,$(subst 8,,$(subst 9,,$(CAP)))))))))))
+CAP_OK = $(and $(filter 1,$(words $(CAP))),$(filter-out .,$(CAP)),$(filter _x_ _x_.,_x_$(CAP_REST)))
+NEED_CAP = $(if $(filter command line,$(origin CAP)),,$(error CAP is required: ask the owner how much this run may spend, then pass CAP=<usd> on the make command line))$(if $(CAP_OK),,$(error CAP must be a plain number of USD such as 25 or 12.50, not "$(CAP)"))
 
 eval-pilot:
 	$(NEED_CAP)

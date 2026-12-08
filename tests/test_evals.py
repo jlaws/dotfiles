@@ -3772,15 +3772,35 @@ class MakefileCapTests(unittest.TestCase):
         "eval-baseline": ["MODEL=claude-sonnet-5-5"],
     }
 
-    def make(self, *args: str) -> subprocess.CompletedProcess:
+    def make(self, *args: str, env_cap: str | None = None) -> subprocess.CompletedProcess:
+        env = {k: v for k, v in os.environ.items() if k != "CAP"}
+        if env_cap is not None:
+            env["CAP"] = env_cap
         return subprocess.run(
             ["make", "-n", "-C", str(REPO), *args],
             capture_output=True,
             text=True,
             stdin=subprocess.DEVNULL,
             check=False,
-            env={k: v for k, v in os.environ.items() if k != "CAP"},
+            env=env,
         )
+
+    def test_a_cap_from_the_environment_is_not_enough(self):
+        for target, extra in self.TARGETS.items():
+            with self.subTest(target):
+                result = self.make(target, *extra, env_cap="12.5")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("CAP is required", result.stderr)
+                self.assertNotIn("python3", result.stdout)
+
+    def test_paid_targets_refuse_a_cap_that_is_not_a_plain_number(self):
+        for value in ("1'2", "5o", "$5", "1.2.3", ".", "1 2", "-3"):
+            for target, extra in self.TARGETS.items():
+                with self.subTest(target=target, value=value):
+                    result = self.make(target, *extra, f"CAP={value}")
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("CAP must be a plain number", result.stderr)
+                    self.assertNotIn("python3", result.stdout)
 
     def test_paid_targets_refuse_without_cap(self):
         for target, extra in self.TARGETS.items():
