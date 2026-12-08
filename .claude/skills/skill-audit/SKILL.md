@@ -169,10 +169,11 @@ get checked.
 merge, or index-fix candidate - decide which, rather than leaving it unreachable. The adoption report
 is the evidence for that call where the asset is a skill, agent, or command.
 
-**No measured effect.** Where the repository keeps evals, an asset whose every eval case scores the
-same with it as without it, after those cases are hardened, is a trim candidate: cut the rules no case
-needs, and restore a rule only when the failure it prevented recurs. Commands are exempt: a command
-encodes a process the owner chose, which a score against a bare model cannot measure.
+**No measured effect.** Where the repository keeps evals, an asset that `make eval-headroom` lists
+as having no discriminating case once its cases are hardened is a trim candidate: remove one rule at
+a time, keep any rule whose removal makes a case fail, and restore a removed rule only when the
+failure it prevented recurs. Commands are exempt: a command encodes a process the owner chose, which
+a score against a bare model cannot measure (the tool lists them too; skip them by hand).
 
 ## Tree layout
 

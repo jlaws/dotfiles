@@ -70,7 +70,7 @@ Rate the knowledge base across five qualitative axes and name the weakest (where
 - **Stale model or tool facts**: retiring model IDs, outdated effort flags, or tool names belonging to another harness (`WebFetch`/`Explore` in Gemini/Codex skills, legacy `@google/gemini-cli` tools in Antigravity).
 - **Unsourced numbers**: guessed percentages, multipliers, or week estimates stated without measurement provenance (`writing-skills`, Claims and Evidence).
 - **Orphans & registration**: references unreachable from any agent, command, or skill, or renamed/new assets missing from harness structure docs or `MEMORY.md` (when present).
-- **No measured effect**: Where the repository keeps evals, an asset whose every eval case scores the same with it as without it, after those cases are hardened, is a trim candidate: cut the rules no case needs, and restore a rule only when the failure it prevented recurs. Commands are exempt: a command encodes a process the owner chose, which a score against a bare model cannot measure.
+- **No measured effect**: Where the repository keeps evals, an asset that `make eval-headroom` lists as having no discriminating case once its cases are hardened is a trim candidate: remove one rule at a time, keep any rule whose removal makes a case fail, and restore a removed rule only when the failure it prevented recurs. Commands are exempt: a command encodes a process the owner chose, which a score against a bare model cannot measure (the tool lists them too; skip them by hand).
 
 ## Phase 4: Report
 

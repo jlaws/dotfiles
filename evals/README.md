@@ -321,8 +321,9 @@ trigger, one near-miss trigger, and two effect cases; for a user-invoked command
 and two effect cases; for an agent, two effect cases. A dead case gets its grader read first.
 Near-miss and noauto trigger cases at 1.0 are guards. An asset that `make eval-headroom` still lists
 as `ASSET <asset> no discriminating case` once its cases are hardened is a trim candidate
-(`skill-audit`, No measured effect): trim the rules its cases do not need, not the cases. An asset
-cut whole takes its cases with it and gets an `AGENT_REMOVALS` entry. Commands are exempt.
+(`skill-audit`, No measured effect): trim its rules one at a time, keeping any rule whose removal
+makes a case fail; trim rules, not cases. An asset cut whole takes its cases with it and gets an
+`AGENT_REMOVALS` entry. The tool lists commands too; they are exempt, so skip them by hand.
 
 **Hard cases.**
 - Write the case from a rule the asset states and a reason plain Claude would miss it, before any
