@@ -1884,6 +1884,30 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         self.assertGreater(scanned, 0, "no KB files scanned; the check is vacuous")
         self.assertEqual(credits, [], "\n".join(credits))
 
+    def test_kb_assets_do_not_name_the_old_review_and_audit_commands(self):
+        """`j-diff-review` became `j-review` and `j-audit` became `j-security`; a stale name in an
+        asset points at a command that no longer exists. `j-kb-audit` is a different command."""
+        old = re.compile(r"(?<![\w-])(?:cmd-)?j-(?:diff-review|audit)(?![\w-])")
+        self.assertIsNone(old.search("run /j-kb-audit"), "pattern matches j-kb-audit")
+        self.assertIsNotNone(old.search("run /j-audit now"), "pattern misses j-audit")
+        self.assertIsNotNone(old.search("`$cmd-j-diff-review`"), "pattern misses cmd-j-diff-review")
+        scanned = 0
+        stale = []
+        for name in tracked_tree_files():
+            path = REPO / name
+            if not path.is_file():
+                continue
+            try:
+                text = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+            scanned += 1
+            for lineno, line in enumerate(text.splitlines(), 1):
+                if old.search(line):
+                    stale.append(f"{name}:{lineno}: names a retired review or audit command")
+        self.assertGreater(scanned, 0, "no KB files scanned; the check is vacuous")
+        self.assertEqual(stale, [], "\n".join(stale))
+
     def test_kb_assets_contain_no_em_dash(self):
         """KB assets use a comma, semicolon, colon, or parentheses instead (rule: CLAUDE.md,
         Editing Guidelines). Tracked files only; a file that does not decode as UTF-8 is reported
