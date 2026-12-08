@@ -33,6 +33,8 @@ RETIRED_SKILLS = (
     "github-issue-resolution",
     "dependency-upgrade",
     "code-migration",
+    "skill-audit",
+    "config-security-audit",
 )
 
 RETIRED_CODEX_PROMPTS = (

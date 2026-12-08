@@ -46,16 +46,15 @@ TREE_SCRIPT_PATH = re.compile(
     r"(\.(?:claude|codex|agents|gemini)/[A-Za-z0-9._/-]*?\.(?:py|sh|mjs|js))"
     r"(?![A-Za-z0-9])"
 )
-SKILL_DIR_SCRIPT_PATH = re.compile(r"\$\{CLAUDE_SKILL_DIR\}/([\w./-]+\.(?:py|sh|mjs|js))")
 TREE_ROOTS = (".claude", ".codex", ".agents", ".gemini")
 CODE_SPAN = re.compile(r"(`+).+?\1")
 TABLE_PLACEHOLDER = re.compile(r"\|\s*--\s*(?=\|)")
 PROSE_DOUBLE_HYPHEN = re.compile(r"(?<=\S)\s+--(?=\s|$)")
 EM_DASH = "\u2014"
 
-# Side-effect commands nothing invokes; user-only in Claude and Codex
-# (docs/adr/workflow/side-effect-commands-are-user-invoked.md).
-USER_ONLY_COMMANDS = frozenset({"j-defrag", "j-pr-fix", "j-review-claudemd", "j-tdd"})
+# Commands nothing invokes that only make sense when the owner types them; user-only in Claude
+# and Codex (docs/adr/workflow/side-effect-commands-are-user-invoked.md).
+USER_ONLY_COMMANDS = frozenset({"j-defrag", "j-kb-audit", "j-pr-fix", "j-tdd"})
 
 # Asset-set parity is enforced by name; bodies and descriptions are free to diverge per tool.
 # `.claude/` is rightsized for the Claude 5 generation, so its wording no longer tracks `.agents/`.
@@ -715,12 +714,9 @@ BARE_REFERENCE_DIR = re.compile(r"[^\s`'\"(\[*<>=,]*(?:\.claude|\.agents)/refere
 # These describe the repo layout or name project-scope surfaces on purpose, so they keep the
 # relative form. Exact tracked paths, never a suffix match.
 RELATIVE_REFERENCE_EXEMPT = (
-    ".agents/skills/config-security-audit/SKILL.md",
-    ".agents/skills/skill-audit/SKILL.md",
-    ".claude/skills/config-security-audit/SKILL.md",
-    ".claude/skills/skill-audit/scripts/audit.py",
-    ".gemini/antigravity-cli/skills/config-security-audit/SKILL.md",
-    ".gemini/antigravity-cli/skills/skill-audit/SKILL.md",
+    ".agents/skills/cmd-j-kb-audit/SKILL.md",
+    ".claude/commands/j-kb-audit.md",
+    ".gemini/antigravity-cli/skills/j-kb-audit/SKILL.md",
 )
 
 
@@ -1979,9 +1975,9 @@ class AgentConfigArchitectureTests(unittest.TestCase):
                 self.assertFalse(any(p.search(line) for p in SOURCE_CREDIT_PATTERNS))
 
     def test_no_tree_names_a_script_it_does_not_ship(self):
-        """A Gemini skill told the reader to run an `audit.py` under
-        `~/.gemini/antigravity-cli/skills/skill-audit/scripts/`. That script exists only in the
-        Claude tree, so the instruction was dead the day it was written and nothing caught it.
+        """A Gemini skill told the reader to run an `audit.py` from its own skill directory under
+        `~/.gemini/antigravity-cli/skills/`. That script exists only in the Claude tree, so the
+        instruction was dead the day it was written and nothing caught it.
 
         Tracked files only. `rglob` also picks up gitignored working state such as
         `.claude/settings.local.json`, which makes the input set differ between this machine and a
@@ -2017,19 +2013,8 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         )
 
         # `${CLAUDE_SKILL_DIR}` resolves to the skill's own folder, and Claude Code substitutes it
-        # only in a Claude skill. A prefixed path must name a file that skill ships, and no other
-        # file in the agent trees may carry the token, where it would reach the reader
-        # unsubstituted.
-        skill_dir_claims = 0
-        for skill in sorted((REPO / ".claude" / "skills").glob("*/SKILL.md")):
-            for claimed in SKILL_DIR_SCRIPT_PATH.findall(skill.read_text(encoding="utf-8")):
-                skill_dir_claims += 1
-                if not (skill.parent / claimed).is_file():
-                    missing.append(f"{skill.relative_to(REPO)}: ${{CLAUDE_SKILL_DIR}}/{claimed}")
-        self.assertGreater(skill_dir_claims, 0, "no ${CLAUDE_SKILL_DIR} script path found")
-        self.assertEqual(
-            missing, [], "skills name scripts they do not ship:\n" + "\n".join(missing)
-        )
+        # only in a Claude skill. No other file in the agent trees may carry the token, where it
+        # would reach the reader unsubstituted.
         stray = [
             name
             for name in tracked
@@ -2239,8 +2224,8 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         )
         for path in (*skills, *agents):
             text = path.read_text(encoding="utf-8")
-            if path.parent.name == "skill-audit":
-                # skill-audit explicitly names foreign/retired tools as audit defects to flag.
+            if path.parent.name == "j-kb-audit":
+                # j-kb-audit explicitly names foreign/retired tools as audit defects to flag.
                 text = "\n".join(
                     ln for ln in text.splitlines() if "Stale model or tool facts" not in ln
                 )
@@ -2530,7 +2515,7 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         and context-efficiency.md document Claude Code's own settings and config layout, so
         `.claude/settings.json` and `.claude/CLAUDE.md` are correct content there rather than
         dangling pointers. Scoped to references/ rather than all of .agents/ for the same reason
-        -- skill-audit names the Claude tree because auditing it is the skill's whole job."""
+        -- j-kb-audit names the Claude tree because auditing it is the command's whole job."""
         _, agents = REFERENCE_TREES
         offenders = []
         scanned = 0
@@ -2955,13 +2940,13 @@ class AgentConfigArchitectureTests(unittest.TestCase):
             (skill("code-review-patterns"), "Missed entry points"),
             (skill("subagent-driven-development"), "reversible ambiguity"),
             (skill("test-driven-development"), "mock the behavior away or restate the code"),
-            (skill("config-security-audit"), "PERM-5"),
+            (command("j-kb-audit"), "PERM-5"),
             (create_pr, "left unstaged"),
             (command("j-explain"), "headless browser"),
             (skill("dispatching-parallel-agents"), "exit criteria, not steps"),
             (skill("code-agent-meta-patterns"), "Rules outlive the model"),
-            (command("j-review-claudemd"), "two or more conversations"),
-            (skill("skill-audit"), "No measured effect"),
+            (command("j-kb-audit"), "two or more conversations"),
+            (command("j-kb-audit"), "No measured effect"),
         )
         for paths, phrase in rows:
             self._assert_flat_contains(paths, phrase)
@@ -3006,10 +2991,10 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         self.assertEqual(offenders, [], f"agents set memory: {offenders}")
 
     def test_side_effect_commands_nothing_invokes_are_user_only(self):
-        """Exactly the side-effect commands no skill or coordinator invokes set
-        `disable-model-invocation: true`. The set comes from observed invocations recorded in
-        docs/adr/workflow/side-effect-commands-are-user-invoked.md: flagging a command that a skill
-        chains to would break that flow."""
+        """Exactly the commands that nothing invokes and that only make sense when the owner types
+        them set `disable-model-invocation: true`. The set comes from observed invocations recorded
+        in docs/adr/workflow/side-effect-commands-are-user-invoked.md: flagging a command that a
+        skill chains to would break that flow."""
         flag = re.compile(r"(?m)^disable-model-invocation:\s*true\s*$")
         commands = sorted((REPO / ".claude" / "commands").glob("*.md"))
         self.assertTrue(commands, "no Claude commands found; the check is vacuous")
@@ -3308,8 +3293,11 @@ class AgentConfigArchitectureTests(unittest.TestCase):
             ):
                 with self.subTest(path=path.relative_to(REPO), needle=needle):
                     self.assertIn(needle, text)
-        for root in (REPO / ".claude", REPO / ".agents", REPO / ".gemini" / "antigravity-cli"):
-            path = root / "skills" / "config-security-audit" / "SKILL.md"
+        for path in (
+            REPO / ".claude" / "commands" / "j-kb-audit.md",
+            REPO / ".agents" / "skills" / "cmd-j-kb-audit" / "SKILL.md",
+            REPO / ".gemini" / "antigravity-cli" / "skills" / "j-kb-audit" / "SKILL.md",
+        ):
             with self.subTest(path=path.relative_to(REPO)):
                 self.assertIn("INJ-5", _flat(path))
 

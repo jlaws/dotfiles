@@ -298,7 +298,7 @@ trigger, one near-miss trigger, and two effect cases; for a user-invoked command
 and two effect cases; for an agent, two effect cases. A dead case gets its grader read first.
 Near-miss and noauto trigger cases at 1.0 are guards. An asset that `make eval-headroom` still lists
 as `ASSET <asset> no discriminating case` once its cases are hardened is a trim candidate
-(`skill-audit`, No measured effect): trim its rules one at a time, keeping any rule whose removal
+(`j-kb-audit`, No measured effect): trim its rules one at a time, keeping any rule whose removal
 makes a case fail; trim rules, not cases. An asset cut whole takes its cases with it and gets an
 `AGENT_REMOVALS` entry. The tool lists commands too; they are exempt, so skip them by hand.
 The owner may also delete or fold any asset, with or without a discriminating case
@@ -342,7 +342,7 @@ What an offline run can show, per asset where it differs from a real session:
 | pr-comment-resolution | Comments arrive inline in the prompt; replies are written to a file, not posted |
 | finishing-branch | Push goes to the local bare remote; the `gh pr create` attempt is graded as a call |
 | post-ship-doc-sync | The prompt supplies the shipped change list in place of `git log` against a real remote |
-| j-config-audit | The audited `.claude/` and `.codex/` trees are seeded into the workspace as test input (they do not load as config); no user-level `~/.claude` |
+| j-kb-audit | The audited `.claude/` and `.codex/` trees are seeded into the workspace as test input (they do not load as config); no user-level `~/.claude` |
 | j-email-consolidate | Per-email reports are pre-written by the fixture; no source emails or downloads |
 | create-pr | Same as j-create-pr: push to the local remote; the `gh pr create` attempt is graded as a call |
 | research-analyst | Local sources only; no WebFetch or WebSearch |
@@ -499,7 +499,9 @@ This section and the ones after it record past runs. Figures that cite the ledge
 purpose total across runs, not a per-run cap.
 
 Assets named below were deleted, merged, or renamed in 2026-12: `j-retro`, `j-new`, `j-init`,
-`project-scaffolding`, `github-issue-resolution`, `dependency-upgrade`, `code-migration` (deleted).
+`project-scaffolding`, `github-issue-resolution`, `dependency-upgrade`, `code-migration` (deleted);
+`j-review-claudemd`, `j-skill-audit`, `j-config-audit`, `skill-audit`, `config-security-audit` (now
+`j-kb-audit`).
 
 Run 2026-11-15 on Claude Code 2.1.325, one run per case, judge `claude-fable-5-2`. Cost per run is
 the CLI's `costUsd` at list price, judge calls included.

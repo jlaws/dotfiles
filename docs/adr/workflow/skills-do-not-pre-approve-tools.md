@@ -2,7 +2,7 @@
 status: accepted
 topic: workflow
 created: 2026-11-14
-updated: 2026-11-25
+updated: 2026-12-08
 ---
 # Skills do not pre-approve tools
 
@@ -22,7 +22,7 @@ ran without a prompt while the skill was active.
 
 We will keep **pre-approval out of skills and commands**:
 - No Claude skill or command grants an unscoped `Bash`, `Write`, `Edit`, `NotebookEdit`, `WebFetch`, or `WebSearch`.
-- Skills drop `allowed-tools`, except skill-audit, which keeps one `Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/<script>.py ...)` grant per bundled script. Naming each script, rather than `scripts/*`, keeps a `../` path out of the grant.
+- Skills drop `allowed-tools`. The only KB asset that pre-approves tools is the user-only `j-kb-audit` command, with one `Bash(python3 ~/.claude/scripts/<script>.py ...)` grant per audit script. The scripts live in `.claude/scripts/`, synced to `~/.claude/scripts/`. Naming each script, rather than `scripts/*`, keeps a `../` path out of the grant.
 - A wildcard-only scope (`Bash(*)`, `Bash()`, `Bash(:*)`) counts as unscoped.
 - `.claude/settings.json` owns all other pre-approval. Restriction uses `disallowed-tools`.
 - No agent config pre-approves a command that runs an arbitrary program or repo-controlled code,
@@ -45,7 +45,8 @@ We will keep **pre-approval out of skills and commands**:
 ## Rationale
 
 The field does the opposite of what the skills meant. Dropping it removes the widening; the one
-skill that runs a bundled script keeps a grant scoped to that script.
+command that runs the audit scripts keeps a grant scoped to those scripts. That command is
+user-only, so the grant applies only on a turn the owner started.
 
 ## Consequences
 **Gained**: skill turns stop auto-approving Bash and file writes. One file owns pre-approval.
@@ -83,6 +84,8 @@ that still holds it.
 | Idea | Why ruled out | When |
 |------|---------------|------|
 | Narrow every grant to scoped commands | Only skill-audit runs a bundled script; the rest have nothing to scope | 2026-11-14 |
+| Keep the per-script grant on the `skill-audit` skill (`${CLAUDE_SKILL_DIR}/scripts/`) | The skill's only consumer was one command; folded into the user-only `j-kb-audit`, it leaves the skill listing and the scripts move to `.claude/scripts/` | 2026-12-08 |
+| Host the scripts in a user-only skill directory | A skill directory exists to be listed; a plain synced `scripts/` directory needs no frontmatter or listing entry | 2026-12-08 |
 | A docs-only fix | The broad pre-approval would remain in every skill | 2026-11-14 |
 | Narrow `npx`, `make`, or `python` to named targets | In an untrusted clone the package, Makefile, and script are the attacker's | 2026-11-25 |
 | Deny-prefix rules for dangerous flags | A prefix cannot match a flag in a later position | 2026-11-25 |
@@ -94,7 +97,7 @@ that still holds it.
 
 ## Reversal Conditions
 - `allowed-tools` starts restricting the tool set instead of only pre-approving.
-- Another skill needs a prompt-free bundled script (a scoped grant already passes the audit).
+- Another skill or command needs a prompt-free bundled script (a scoped grant already passes the audit).
 
 ## Related
 - [Commands inherit the session model](commands-inherit-the-session-model.md)

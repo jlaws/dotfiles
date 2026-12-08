@@ -25,7 +25,7 @@ make check    # ruff format --check + ruff check + ty (via .venv); healthy run e
 make fix      # auto-fix + format
 make test     # stdlib unittest suite (python -m unittest); healthy run ends "Ran <count> tests in <secs>s" then "OK"
 make verify   # check + test -- the full gate (make test alone already fails on audit WARN findings); ends like make test
-python3 .claude/skills/skill-audit/scripts/audit.py .   # repo copy; ends "Findings:   0 fail  |  0 warn"
+python3 .claude/scripts/audit.py .   # repo copy; ends "Findings:   0 fail  |  0 warn"
 ```
 
 ### KB evals (see `evals/README.md`)
@@ -75,6 +75,7 @@ dotfiles/
 ├── .claude/           # Claude Code (self-contained)
 │   ├── CLAUDE.md, settings.json
 │   ├── agents/, commands/, skills/, references/
+│   ├── scripts/       # KB audit scripts (audit, adoption, memory), run by /j-kb-audit
 ├── .codex/            # Codex config + native agents/rules
 │   ├── AGENTS.md, config.toml
 │   ├── agents/, rules/

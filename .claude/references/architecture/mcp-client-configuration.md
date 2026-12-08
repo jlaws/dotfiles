@@ -52,4 +52,4 @@ Each enabled MCP server injects its tool definitions into context every turn. So
 
 - `mcp-server-development`: producer side (building an MCP server)
 - `security/secrets-management`: credential handling
-- `config-security-audit` (skill): scans MCP config for leaked secrets and over-broad scopes
+- `/j-kb-audit security` (the owner runs it): scans MCP config for leaked secrets and over-broad scopes

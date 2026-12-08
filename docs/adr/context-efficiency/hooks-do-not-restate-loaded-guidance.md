@@ -2,7 +2,7 @@
 status: accepted
 topic: context-efficiency
 created: 2026-09-21
-updated: 2026-11-26
+updated: 2026-12-08
 ---
 # Hooks do not restate always-loaded guidance
 
@@ -95,7 +95,7 @@ the installer and does not become a recurring setup action.
 Reverse if either nudge turns out to have been load-bearing:
 
 - The bounded-command half, if this repo's own transcripts show unbounded output measurably eating
-  context again. `.claude/skills/skill-audit/scripts/adoption.py` already has the corpus access.
+  context again. `.claude/scripts/adoption.py` (`/j-kb-audit adoption`) already has the corpus access.
 - The skill-lookup half, if the adoption report shows process-skill mentions dropping after this
   lands.
 
