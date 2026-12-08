@@ -301,6 +301,8 @@ as `ASSET <asset> no discriminating case` once its cases are hardened is a trim 
 (`skill-audit`, No measured effect): trim its rules one at a time, keeping any rule whose removal
 makes a case fail; trim rules, not cases. An asset cut whole takes its cases with it and gets an
 `AGENT_REMOVALS` entry. The tool lists commands too; they are exempt, so skip them by hand.
+The owner may also delete or fold an asset with no discriminating case
+(`docs/adr/workflow/single-consumer-skills-live-in-their-command.md`).
 
 **Hard cases.**
 - Write the case from a rule the asset states and a reason plain Claude would miss it, before any
@@ -498,6 +500,9 @@ machine-local, not committed), 26 of 2250 llm-grader records are split votes (1.
 This section and the ones after it record past runs. Figures that cite the ledger,
 `evals/spend.json`, or `evals/budget.json` predate their removal on 2026-12-08; `CAP` was then a
 purpose total across runs, not a per-run cap.
+
+Assets named below were deleted, merged, or renamed in 2026-12: `j-retro`, `j-new`, `j-init`,
+`project-scaffolding`, `github-issue-resolution`, `dependency-upgrade`, `code-migration` (deleted).
 
 Run 2026-11-15 on Claude Code 2.1.325, one run per case, judge `claude-fable-5-2`. Cost per run is
 the CLI's `costUsd` at list price, judge calls included.
