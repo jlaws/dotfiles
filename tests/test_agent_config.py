@@ -3290,6 +3290,9 @@ class AgentConfigArchitectureTests(unittest.TestCase):
                     self.assertIn(needle, text)
             with self.subTest(path=path.relative_to(REPO), needle="--config auto count"):
                 self.assertEqual(text.count("--config auto"), 1)
+            for banned in ("codex-security", "strix", "nuclei"):
+                with self.subTest(path=path.relative_to(REPO), banned=banned):
+                    self.assertNotIn(banned, text.lower())
             lines = path.read_text(encoding="utf-8").splitlines()
             for form in ("git", "filesystem"):
                 command_lines = [ln for ln in lines if ln.startswith(f"- `trufflehog {form} ")]
