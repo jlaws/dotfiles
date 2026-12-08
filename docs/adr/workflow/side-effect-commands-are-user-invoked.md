@@ -11,7 +11,7 @@ updated: 2026-12-08
 A command nothing invokes, and that only makes sense when the owner types it, should be user-invoked,
 so the model does not start it on its own. Side effects were the first reason given, but they are not required.
 In observed sessions Claude invokes j-plan, j-next, j-rebase, j-create-pr, and j-brainstorm through
-the Skill tool, and skills chain to j-diff-review and j-execute-plan. Nothing invokes j-pr-fix,
+the Skill tool, and skills chain to j-review and j-execute-plan. Nothing invokes j-pr-fix,
 j-tdd, j-defrag, j-kb-audit, j-email-analysis, j-email-consolidate, or j-paper-analysis. Codex ignores `disable-model-invocation` and reads
 `agents/openai.yaml` instead. Antigravity documents no invocation control.
 
@@ -67,7 +67,7 @@ the model can no longer reach their logic on its own. Other Codex command skills
 | Flag side-effect commands only | A command such as j-kb-audit, which audits and edits only what the owner approves and only makes sense when the owner types it, would stay model-invocable | 2026-12-08 |
 | Keep the `pr-comment-resolution` skill as Claude's path to the j-pr-fix method | The owner chose to fold it into `j-pr-fix` under the owner-may-fold clause of `single-consumer-skills-live-in-their-command.md`; folded 2026-12-08 | 2026-12-08 |
 | Keep the inert `.agents` key | No harness reads it | 2026-11-14 |
-| Turn off implicit invocation for `cmd-j-diff-review` | The executing-plans, subagent-driven-development, cmd-j-execute-plan, and cmd-j-next chains reach it by a model-written `$cmd-j-diff-review` | 2026-11-25 |
+| Turn off implicit invocation for `cmd-j-review` | The executing-plans, subagent-driven-development, cmd-j-execute-plan, and cmd-j-next chains reach it by a model-written `$cmd-j-review` | 2026-11-25 |
 
 ## Enforcement
 - Owner: `.claude/commands/*.md` frontmatter and `.agents/skills/cmd-j-*/agents/openai.yaml`
@@ -76,7 +76,7 @@ the model can no longer reach their logic on its own. Other Codex command skills
 ## Reversal Conditions
 - A skill or coordinator starts invoking one of them.
 - A harness changes its invocation semantics.
-- Codex treats a model-written `$skill` mention as an explicit invocation (reopens the `cmd-j-diff-review` Ruled Out row).
+- Codex treats a model-written `$skill` mention as an explicit invocation (reopens the `cmd-j-review` Ruled Out row).
 
 ## Related
 - [Skills do not pre-approve tools](skills-do-not-pre-approve-tools.md)

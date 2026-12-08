@@ -2,7 +2,7 @@
 status: accepted
 topic: workflow
 created: 2026-09-12
-updated: 2026-11-14
+updated: 2026-12-08
 ---
 # Thorough about quality dimensions, lazy about new scope
 
@@ -84,7 +84,7 @@ than left for a reader to discover.
 
 ## Enforcement
 - Owner: `references/workflow/code-efficiency-ladder.md`.
-- Consumers point at it: `skills/code-quality`, `agents/code-reviewer`, `commands/j-diff-review`.
+- Consumers point at it: `skills/code-quality`, `agents/code-reviewer`, `commands/j-review`.
   `tests/test_reference_tree.py` enforces reachability, but transitively — a cross-reference from
   `context-efficiency.md` alone satisfies it. The consumer pointers are therefore a discoverability
   requirement, not a test requirement: a reference reachable only from another reference is indexed

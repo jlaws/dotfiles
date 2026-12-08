@@ -95,11 +95,11 @@ Honor the plan's validation gate before moving on, and stop on failure per `exec
 
 Run without pausing between batches, tasks, phases, or PRs. Stop only for a blocking question (`executing-plans`, When to Stop and Ask), to confirm a discovered plan path, or where `executing-plans` Merge and Continue says to.
 
-Phase 4 ends with `$cmd-j-diff-review`, which opens this part's PR. Give that PR a title and body that cover this part's phases only, and say in the body which part of the plan it is.
+Phase 4 ends with `$cmd-j-review`, which opens this part's PR. Give that PR a title and body that cover this part's phases only, and say in the body which part of the plan it is.
 
 ## Phase 5: Report
 
-Write this part's report yourself: the `$cmd-j-diff-review` report, plus the branch, the phases completed, and which tests ran with their result. Keep its PR URL on the last line. Post it, then act on it as `executing-plans` Merge and Continue says; this run ends there.
+Write this part's report yourself: the `$cmd-j-review` report, plus the branch, the phases completed, and which tests ran with their result. Keep its PR URL on the last line. Post it, then act on it as `executing-plans` Merge and Continue says; this run ends there.
 
 ### Cross-References
 
@@ -107,4 +107,4 @@ Write this part's report yourself: the `$cmd-j-diff-review` report, plus the bra
 - **skill:cmd-j-rebase**: refreshes an already-open PR; this workflow opens the next one
 - **skill:writing-plans**: PR Boundaries, and the between-PRs reset sequence Phase 3 runs
 - **skill:executing-plans**: the living-document ledger Phase 4 maintains
-- **skill:cmd-j-diff-review**: closes the part and opens its PR
+- **skill:cmd-j-review**: closes the part and opens its PR

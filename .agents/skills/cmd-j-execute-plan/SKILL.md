@@ -15,7 +15,7 @@ Do the bare minimum the plan requires, no more: build no feature, capability, or
 
 Run without pausing between batches, tasks, phases, or PRs. Stop only for a blocking question (`executing-plans`, When to Stop and Ask), to confirm a discovered plan path, or where `executing-plans` Merge and Continue says to.
 
-Each PR boundary ends with `$cmd-j-diff-review` (`executing-plans`, Step 5). It fixes everything it finds except large and unrelated items, which it files in the repository's own tracker; then it opens the PR or pushes to the open one, and reports the PR URL and whether another PR remains in the plan. `executing-plans` Merge and Continue then merges the PR and starts the next boundary with `$cmd-j-next`. Do not stop until the entire plan is complete; then summarize all changes and link every PR.
+Each PR boundary ends with `$cmd-j-review` (`executing-plans`, Step 5). It fixes everything it finds except large and unrelated items, which it files in the repository's own tracker; then it opens the PR or pushes to the open one, and reports the PR URL and whether another PR remains in the plan. `executing-plans` Merge and Continue then merges the PR and starts the next boundary with `$cmd-j-next`. Do not stop until the entire plan is complete; then summarize all changes and link every PR.
 
 Plan file: the user's provided input
 

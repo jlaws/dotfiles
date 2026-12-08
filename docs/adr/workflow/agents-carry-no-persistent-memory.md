@@ -2,13 +2,13 @@
 status: accepted
 topic: workflow
 created: 2026-11-14
-updated: 2026-11-25
+updated: 2026-12-08
 ---
 # Agents carry no persistent memory
 
 ## Context
 
-`memory: user` sat on code-reviewer, security-reviewer, and test-writer, all of them j-diff-review
+`memory: user` sat on code-reviewer, security-reviewer, and test-writer, all of them j-review
 reviewers. The field auto-granted Write and Edit to agents meant to be read-only. It injected an
 uncurated `MEMORY.md` index outside the frozen review packet; the security-reviewer index was near
 the 200-line load cap, with one note per review. It also gave untrusted diff text a write path into

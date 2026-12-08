@@ -80,7 +80,7 @@ After each batch, present evidence artifacts - not summaries:
 After all tasks are done and verified:
 - Run full test suite one final time
 - Validate documentation with the `documentation-validation` skill - product docs and KB self-docs current, or N/A with reason
-- Run `$cmd-j-diff-review` on the branch and follow it through Step 7: it fixes what it finds, files large and unrelated items in the repository's tracker, opens the PR or pushes to the open one, and reports the PR URL and whether another PR remains
+- Run `$cmd-j-review` on the branch and follow it through Step 7: it fixes what it finds, files large and unrelated items in the repository's tracker, opens the PR or pushes to the open one, and reports the PR URL and whether another PR remains
 - Then act on the report without waiting, as Merge and Continue says.
 
 ### Merge and Continue
@@ -178,6 +178,6 @@ Starting Task 4 (Write API endpoints)...
 ## Integration
 
 **Receives plans from:** `writing-plans`
-**Hands off to:** the diff-review command when all tasks complete; its Step 7 opens the PR without asking, and Merge and Continue takes it from there
+**Hands off to:** `$cmd-j-review` when all tasks complete; its Step 7 opens the PR without asking, and Merge and Continue takes it from there
 **Uses:** `verification-before-completion` for verdict grammar when reporting step outcomes
 **Alternative mode:** `subagent-driven-development` - dispatches a fresh subagent per task instead of executing inline. Its Execution Mode section decides between the two. Both share the same living-document ledger.

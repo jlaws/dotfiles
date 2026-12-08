@@ -48,5 +48,5 @@ Report clusters fixed, clusters deferred (with reason), and residual fragmentati
 - **refactoring-and-debt**: fix mechanics, smell→refactoring map, safe refactoring sequences.
 - **code-quality**: DRY and code-smell detection for the scan phase.
 - **verification-before-completion**: the green-tests gate between batches.
-- **$cmd-j-diff-review**: use instead when reviewing a single diff before merge.
+- **$cmd-j-review**: use instead when reviewing a single diff before merge.
 - **documentation-validation**: doc gate when a cluster renames or moves public surface.
