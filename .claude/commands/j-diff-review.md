@@ -158,8 +158,8 @@ tracker for future cleanup. Give every finding exactly one rung:
    format, and conventions, and update an existing entry for the same finding rather than adding a second.
    Commit an in-repo entry on this branch before Step 7. If no tracker exists, or none you can reach,
    list the finding in the report as unfiled, with the entry ready to paste and a recommended home.
-3. **Ask** - the fix needs a decision only the user can make, or a fix failed its checks twice. Put it in the final report with a
-   recommendation and the research behind it, Critical findings first. The run still continues to Step 7.
+3. **Ask** - the fix needs a decision only the user can make, or a fix failed its checks twice. Put it in the final report with its severity, a
+   recommendation, and the research behind it, Critical findings first. The run still continues to Step 7.
 
 Read the code a finding touches before deciding. Reaching rung 3 without having researched is the failure
 mode; so is filing something you could simply have fixed. Do not re-run Steps 1-5 after fixing; the
@@ -193,7 +193,7 @@ gh pr view --json number,url,state
 End the run with one report: the Step 5 verdict; fixes with their commit SHAs; filed entries (path,
 issue link, or ID) and any unfiled ones; decisions you need from the user; and whether another PR remains. For that last item, if this session is executing a plan (the plan-mode file, or the path
 /j-execute-plan or /j-next resolved), read its PR Boundaries and `## Progress`: name the next boundary and
-its phases and say /j-next starts it once this PR merges, or say the plan is complete. With no active
+its phases and say the plan run merges this PR and starts it with /j-next, or say the plan is complete. With no active
 plan, say so; do not search for one. Put the PR URL on the last line. This is unconditional: a run that
 fixed nothing still ends with the link.
 

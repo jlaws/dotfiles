@@ -389,6 +389,47 @@ J_NEXT_COMMANDS = (
     REPO / ".gemini" / "antigravity-cli" / "skills" / "j-next" / "SKILL.md",
 )
 
+EXECUTING_PLANS_SKILLS = tuple(root / "executing-plans" / "SKILL.md" for root in SKILL_TREE_ROOTS)
+SDD_SKILLS = EXECUTION_MODE_OWNERS
+FINISHING_BRANCH_SKILLS = tuple(root / "finishing-branch" / "SKILL.md" for root in SKILL_TREE_ROOTS)
+
+EXECUTE_PLAN_COMMANDS = (
+    REPO / ".claude" / "commands" / "j-execute-plan.md",
+    REPO / ".agents" / "skills" / "cmd-j-execute-plan" / "SKILL.md",
+    REPO / ".gemini" / "antigravity-cli" / "skills" / "j-execute-plan" / "SKILL.md",
+)
+
+
+def _flat(path: Path) -> str:
+    return " ".join(path.read_text(encoding="utf-8").split())
+
+
+def _section(raw: str, heading: str) -> str:
+    # Flattened text from `heading` to the next `## ` or `### ` heading; callers assert the heading first.
+    start = raw.index(heading)
+    ends = [i for i in (raw.find("\n## ", start + 1), raw.find("\n### ", start + 1)) if i != -1]
+    return " ".join(raw[start : min(ends, default=len(raw))].split())
+
+
+PLAN_RUN_SURFACES = (
+    *PLAN_WORKFLOW_SKILLS,
+    *SDD_SKILLS,
+    *PLAN_EXECUTION_CONSUMERS,
+    *CLAUDE_PLAN_EXECUTION_COMMANDS,
+    *FINISHING_BRANCH_SKILLS,
+    *DIFF_REVIEW_DISPATCHERS,
+)
+
+# A plan run merges each PR and continues; none of these may tell it to stop after one.
+STOP_AFTER_PR_PHRASES = (
+    "wait for review",
+    "has reported the PR URL",
+    "is a stop point",
+    "stop after each one",
+    "review wait",
+)
+
+
 J_BRAINSTORM_COMMANDS = (
     REPO / ".claude" / "commands" / "j-brainstorm.md",
     REPO / ".agents" / "skills" / "cmd-j-brainstorm" / "SKILL.md",
@@ -1619,6 +1660,96 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         for path in (*PLAN_EXECUTION_CONSUMERS, *CLAUDE_PLAN_EXECUTION_COMMANDS):
             with self.subTest(path=path.relative_to(REPO)):
                 self.assertIn("blocking question", path.read_text())
+
+    def test_plan_execution_merges_each_pr_and_continues(self):
+        # A plan run merges each PR once its gate passes and moves on to the next part.
+        for path in EXECUTING_PLANS_SKILLS:
+            raw = path.read_text(encoding="utf-8")
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("\n### Merge and Continue\n", raw)
+                section = _section(raw, "\n### Merge and Continue\n")
+                self.assertIn("gh pr checks", section)
+                self.assertIn(
+                    "gh pr merge <n> --squash --delete-branch --match-head-commit", section
+                )
+                self.assertIn("MERGED", section)
+                self.assertIn("Do not stop until the entire plan is complete", section)
+                self.assertIn("PR #<n> <url>", section)
+                self.assertIn("baseRefName", section)
+                self.assertIn("summarize all changes", _flat(path))
+        for path in SDD_SKILLS:
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("Merge and Continue", _flat(path))
+        for path in (*EXECUTE_PLAN_COMMANDS, *J_NEXT_COMMANDS):
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("Merge and Continue", _flat(path))
+        for path in EXECUTE_PLAN_COMMANDS:
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("summarize all changes and link every PR", _flat(path))
+        for path in J_NEXT_COMMANDS:
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("final summary", _flat(path))
+        for path in WRITING_PLANS_SKILLS:
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("until the plan is complete", _flat(path))
+        for path in DIFF_REVIEW_DISPATCHERS:
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertNotIn("once this PR merges", _flat(path))
+
+    def test_plan_runs_do_not_stop_after_a_pr(self):
+        # Every surface a plan run reads hands off to Merge and Continue instead of stopping.
+        for path in PLAN_RUN_SURFACES:
+            text = _flat(path).lower()
+            for phrase in STOP_AFTER_PR_PHRASES:
+                with self.subTest(path=path.relative_to(REPO), phrase=phrase):
+                    self.assertNotIn(phrase.lower(), text)
+
+    def test_chained_j_next_does_not_reconfirm_a_resolved_plan(self):
+        # A chained run reuses the plan path the session already resolved.
+        for path in (
+            REPO / ".agents" / "skills" / "cmd-j-next" / "SKILL.md",
+            REPO / ".gemini" / "antigravity-cli" / "skills" / "j-next" / "SKILL.md",
+        ):
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("provided, not discovered", _flat(path))
+
+    def test_only_executing_plans_merges(self):
+        # One owner merges; every other surface points at it and never bypasses protection.
+        for path in EXECUTING_PLANS_SKILLS:
+            text = _flat(path)
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("Never pass `--admin`", text)
+                self.assertEqual(text.count("--admin"), 1)
+        for path in (
+            *SDD_SKILLS,
+            *FINISHING_BRANCH_SKILLS,
+            *DIFF_REVIEW_DISPATCHERS,
+            *J_NEXT_COMMANDS,
+            *EXECUTE_PLAN_COMMANDS,
+            *WRITING_PLANS_SKILLS,
+        ):
+            text = _flat(path)
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertNotIn("gh pr merge", text)
+                self.assertNotIn("--admin", text)
+        for path in FINISHING_BRANCH_SKILLS:
+            text = _flat(path)
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("Do not merge the PR", text)
+                self.assertIn("Merge and Continue", text)
+
+    def test_merge_gate_stops_on_serious_findings(self):
+        # The merge gate leaves the PR open on a block, a FAIL, or a serious unresolved item.
+        for path in EXECUTING_PLANS_SKILLS:
+            raw = path.read_text(encoding="utf-8")
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("\n### Merge and Continue\n", raw)
+                gate = _section(raw, "\n### Merge and Continue\n")
+                self.assertIn("BLOCKED", gate)
+                self.assertIn("Critical or High", gate)
+                self.assertIn("failed twice", gate)
+                self.assertIn("\n## When to Stop and Ask\n", raw)
+                self.assertIn("Merge and Continue", _section(raw, "\n## When to Stop and Ask\n"))
 
     def test_plan_execution_mode_is_chosen_not_asked(self):
         # The executor picks inline or subagent mode from the plan; one section owns the rule.
