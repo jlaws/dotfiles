@@ -116,7 +116,7 @@ Skills under `.agents/skills/` and `.gemini/antigravity-cli/skills/` carry **onl
 - `.agents/skills/` (Codex) descriptions must be **at most 64 characters** and start with `"Use when"` (`tests/test_agent_config.py`).
 - `.gemini/antigravity-cli/skills/` (Antigravity) descriptions use one quoted line (`<= 1,024` chars) without Codex's 64-character cap.
 - Codex user-only command policy lives in `.agents/skills/cmd-j-*/agents/openai.yaml` (`policy.allow_implicit_invocation: false`), never in `SKILL.md` frontmatter.
-- Claude-native skills under `.claude/skills/` use a single quoted description (`<= 200` chars) and may add scoped `allowed-tools`, `paths`, `disable-model-invocation`, or `context: fork`. No skill in any tree declares `skills:` in frontmatter; name dependencies in the body.
+- Claude-native skills under `.claude/skills/` use a single quoted description (`<= 200` chars) and may add `paths`, `disable-model-invocation`, or `context: fork`; they drop `allowed-tools`, which only a Claude command keeps, scoped to one named synced script. No skill in any tree declares `skills:` in frontmatter; name dependencies in the body.
 
 **Description = triggering conditions only.** Never summarize the workflow there; models follow a description shortcut instead of reading the body.
 
