@@ -390,7 +390,7 @@ J_NEXT_COMMANDS = (
 )
 
 EXECUTING_PLANS_SKILLS = tuple(root / "executing-plans" / "SKILL.md" for root in SKILL_TREE_ROOTS)
-SDD_SKILLS = tuple(root / "subagent-driven-development" / "SKILL.md" for root in SKILL_TREE_ROOTS)
+SDD_SKILLS = EXECUTION_MODE_OWNERS
 FINISHING_BRANCH_SKILLS = tuple(root / "finishing-branch" / "SKILL.md" for root in SKILL_TREE_ROOTS)
 
 EXECUTE_PLAN_COMMANDS = (
@@ -404,11 +404,20 @@ def _flat(path: Path) -> str:
     return " ".join(path.read_text(encoding="utf-8").split())
 
 
+def _section(raw: str, heading: str) -> str:
+    # Flattened text from `heading` to the next `## ` or `### ` heading; callers assert the heading first.
+    start = raw.index(heading)
+    ends = [i for i in (raw.find("\n## ", start + 1), raw.find("\n### ", start + 1)) if i != -1]
+    return " ".join(raw[start : min(ends, default=len(raw))].split())
+
+
 PLAN_RUN_SURFACES = (
     *PLAN_WORKFLOW_SKILLS,
     *SDD_SKILLS,
     *PLAN_EXECUTION_CONSUMERS,
     *CLAUDE_PLAN_EXECUTION_COMMANDS,
+    *FINISHING_BRANCH_SKILLS,
+    *DIFF_REVIEW_DISPATCHERS,
 )
 
 # A plan run merges each PR and continues; none of these may tell it to stop after one.
@@ -1655,14 +1664,17 @@ class AgentConfigArchitectureTests(unittest.TestCase):
     def test_plan_execution_merges_each_pr_and_continues(self):
         # A plan run merges each PR once its gate passes and moves on to the next part.
         for path in EXECUTING_PLANS_SKILLS:
-            text = _flat(path)
+            raw = path.read_text(encoding="utf-8")
             with self.subTest(path=path.relative_to(REPO)):
-                self.assertIn("Merge and Continue", text)
-                self.assertIn("gh pr checks", text)
-                self.assertIn("gh pr merge <n> --squash --delete-branch --match-head-commit", text)
-                self.assertIn("MERGED", text)
-                self.assertIn("Do not stop until the entire plan is complete", text)
-                self.assertIn("summarize all changes", text)
+                self.assertIn("\n### Merge and Continue\n", raw)
+                section = _section(raw, "\n### Merge and Continue\n")
+                self.assertIn("gh pr checks", section)
+                self.assertIn("gh pr merge <n> --squash --delete-branch --match-head-commit", section)
+                self.assertIn("MERGED", section)
+                self.assertIn("Do not stop until the entire plan is complete", section)
+                self.assertIn("PR #<n> <url>", section)
+                self.assertIn("baseRefName", section)
+                self.assertIn("summarize all changes", _flat(path))
         for path in SDD_SKILLS:
             with self.subTest(path=path.relative_to(REPO)):
                 self.assertIn("Merge and Continue", _flat(path))
@@ -1685,10 +1697,10 @@ class AgentConfigArchitectureTests(unittest.TestCase):
     def test_plan_runs_do_not_stop_after_a_pr(self):
         # Every surface a plan run reads hands off to Merge and Continue instead of stopping.
         for path in PLAN_RUN_SURFACES:
-            text = _flat(path)
+            text = _flat(path).lower()
             for phrase in STOP_AFTER_PR_PHRASES:
                 with self.subTest(path=path.relative_to(REPO), phrase=phrase):
-                    self.assertNotIn(phrase, text)
+                    self.assertNotIn(phrase.lower(), text)
 
     def test_chained_j_next_does_not_reconfirm_a_resolved_plan(self):
         # A chained run reuses the plan path the session already resolved.
@@ -1727,16 +1739,15 @@ class AgentConfigArchitectureTests(unittest.TestCase):
     def test_merge_gate_stops_on_serious_findings(self):
         # The merge gate leaves the PR open on a block, a FAIL, or a serious unresolved item.
         for path in EXECUTING_PLANS_SKILLS:
-            text = _flat(path)
+            raw = path.read_text(encoding="utf-8")
             with self.subTest(path=path.relative_to(REPO)):
-                self.assertIn("BLOCKED", text)
-                self.assertIn("Critical or High", text)
-                self.assertIn("failed twice", text)
-                raw = path.read_text(encoding="utf-8")
-                start = raw.index("## When to Stop and Ask")
-                end = raw.find("\n## ", start + 1)
-                section = raw[start:] if end == -1 else raw[start:end]
-                self.assertIn("Merge and Continue", " ".join(section.split()))
+                self.assertIn("\n### Merge and Continue\n", raw)
+                gate = _section(raw, "\n### Merge and Continue\n")
+                self.assertIn("BLOCKED", gate)
+                self.assertIn("Critical or High", gate)
+                self.assertIn("failed twice", gate)
+                self.assertIn("\n## When to Stop and Ask\n", raw)
+                self.assertIn("Merge and Continue", _section(raw, "\n## When to Stop and Ask\n"))
 
     def test_plan_execution_mode_is_chosen_not_asked(self):
         # The executor picks inline or subagent mode from the plan; one section owns the rule.
