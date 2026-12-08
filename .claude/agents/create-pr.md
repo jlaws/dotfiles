@@ -26,7 +26,7 @@ You automate the full PR workflow. Follow these steps in order:
   - If `$ARGUMENTS` is provided, use it as commit message (imperative mood, <72 chars)
   - Otherwise summarize `git diff --cached --stat` into an imperative <72 char message
   - Run `git commit -m "<message>"`
-  - After `git commit`, compare `git status --porcelain` with its output before the commit. A file that was staged and now shows as modified was rewritten by a pre-commit hook, so the commit holds the pre-hook bytes and its rewrite is left unstaged: `git add` exactly those files and `git commit --amend --no-edit` before pushing. Never stage a file that was unstaged or untracked before the commit.
+  - Right before `git commit`, record `git status --porcelain` and `git rev-parse HEAD`. If HEAD did not move, the commit failed (a hook that rewrites a file usually fails it): re-add only the files that were fully staged (blank second status column) and commit again; never `--amend` here, since that rewrites the previous commit. If HEAD moved and a fully staged file now shows worktree changes, a hook rewrote it and the rewrite is left unstaged: `git add` exactly those files, `git commit --amend --no-edit` before pushing, and name them in the report. Never stage a file that was unstaged, partially staged, or untracked before the commit.
 - If nothing staged, skip
 
 ## 4. Push & Create PR
