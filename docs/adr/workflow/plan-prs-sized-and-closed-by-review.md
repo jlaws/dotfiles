@@ -65,7 +65,7 @@ PR sized to the new target and stop an automated run.
 ## Consequences
 
 **Gained**: every plan PR gets the multi-perspective review and lands with its fixes; deferred work has one destination; the final report says what comes next; plan runs now merge each PR and continue to a single final summary that links every PR.
-**Accepted**: six review agents per boundary; PRs larger than the 400-line heuristic for human reviewers; filed entries accumulate until cleaned up; a repository with no tracking mechanism gets its findings listed as unfiled in the report rather than filed; a security finding filed in a public tracker is public; plan PRs merge with no human review; forge branch protection is the only human-set gate; a run on a repository that requires review stops at its first merge.
+**Accepted**: one review agent per perspective at every boundary, including a `conventions-reviewer` that reads the repository's rules from the base ref; PRs larger than the 400-line heuristic for human reviewers; filed entries accumulate until cleaned up; a repository with no tracking mechanism gets its findings listed as unfiled in the report rather than filed; a security finding filed in a public tracker is public; plan PRs merge with no human review; forge branch protection is the only human-set gate; a run on a repository that requires review stops at its first merge.
 
 ## Ruled Out
 
@@ -87,7 +87,7 @@ PR sized to the new target and stop an automated run.
 ## Enforcement
 
 - Owner: `.claude/commands/j-diff-review.md` (Steps 6-7), `.claude/skills/executing-plans/SKILL.md` (Step 5), `.claude/skills/writing-plans/SKILL.md` (PR Boundaries), and their mirrors. Merge-and-continue adds `.claude/skills/executing-plans/SKILL.md` (Merge and Continue), `.claude/skills/subagent-driven-development/SKILL.md` (Step 2 pointer), `.claude/skills/finishing-branch/SKILL.md` (Step 3), and the j-execute-plan and j-next entry points.
-- Pinned by: `tests/test_agent_config.py::test_diff_review_fixes_all_but_large_unrelated_findings`, `::test_diff_review_diffs_against_origin_main`, `::test_diff_review_reviewers_start_from_a_clean_context`, `::test_plan_boundaries_close_with_the_diff_review`, `::test_plans_size_prs_for_review`, `::test_plan_runs_do_not_stop_after_a_pr`, `::test_plan_execution_merges_each_pr_and_continues`, `::test_only_executing_plans_merges`, `::test_merge_gate_stops_on_serious_findings`, `::test_chained_j_next_does_not_reconfirm_a_resolved_plan`.
+- Pinned by: `tests/test_agent_config.py::test_diff_review_fixes_all_but_large_unrelated_findings`, `::test_diff_review_diffs_against_origin_main`, `::test_diff_review_reviewers_start_from_a_clean_context`, `::test_plan_boundaries_close_with_the_diff_review`, `::test_plans_size_prs_for_review`, `::test_plan_runs_do_not_stop_after_a_pr`, `::test_plan_execution_merges_each_pr_and_continues`, `::test_only_executing_plans_merges`, `::test_merge_gate_stops_on_serious_findings`, `::test_chained_j_next_does_not_reconfirm_a_resolved_plan`, `::test_diff_review_dispatches_the_conventions_reviewer`.
 
 ## Reversal Conditions
 
