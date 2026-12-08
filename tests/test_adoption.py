@@ -378,6 +378,18 @@ class AdoptionPrivacyTests(_TmpMixin):
         self.assertEqual(envelope["unreadable"], 1)
         self.assertEqual(envelope["assets"] and envelope["transcripts"], 1)
 
+    def test_a_transcript_that_cannot_be_statted_is_counted_but_never_named(self):
+        """Inside a window the scan stats each file first; a broken symlink failed that stat and
+        vanished from every count."""
+        root = self.tmpdir()
+        self.write_transcript(root, "project-a", "s1", [turn("session-handoff")])
+        (root / "project-a" / "sess-gone-456.jsonl").symlink_to(root / "nowhere.jsonl")
+        proc = self.run_script("--transcripts", str(root), "--json")
+        envelope = json.loads(proc.stdout)
+        self.assertEqual(envelope["unreadable"], 1)
+        self.assertEqual(envelope["transcripts"], 1)
+        self.assertNotIn("sess-gone-456", proc.stdout + proc.stderr)
+
     def test_an_asset_name_cannot_break_out_of_the_report_table(self):
         """Names come from directory stems. A hostile checkout could otherwise inject rows into a
         report the agent running `/j-kb-audit adoption` then reads."""
@@ -399,15 +411,16 @@ class AdoptionPrivacyTests(_TmpMixin):
 
 
 class AdoptionDegradedModeTests(_TmpMixin):
-    def test_a_missing_transcript_root_says_so_and_exits_zero(self):
+    def test_a_missing_transcript_root_says_so_and_exits_non_zero(self):
+        """An error payload at exit 0 let a caller treat a wrong root as a clean empty report."""
         missing = self.tmpdir() / "not-here"
-        out = self.run_script("--transcripts", str(missing)).stdout
+        out = self.run_script("--transcripts", str(missing), expect=1).stdout
         self.assertIn("no transcripts found", out)
 
     def test_a_missing_transcript_root_still_emits_json_when_asked(self):
-        """A caller parsing `--json` got plain text here and a JSONDecodeError at exit 0."""
+        """A caller parsing `--json` got plain text here and a JSONDecodeError."""
         missing = self.tmpdir() / "not-here"
-        out = self.run_script("--transcripts", str(missing), "--json").stdout
+        out = self.run_script("--transcripts", str(missing), "--json", expect=1).stdout
         self.assertEqual(json.loads(out)["assets"], [])
 
     def test_a_repo_with_no_knowledge_base_is_an_error_not_an_empty_report(self):

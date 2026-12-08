@@ -162,8 +162,10 @@ def project_name(root: Path, path: Path) -> str:
 
 def transcript_files(
     root: Path, cutoff: "Optional[datetime]", exclude: "Sequence[str]"
-) -> "Iterator[Tuple[Path, str]]":
+) -> "Iterator[Tuple[Optional[Path], str]]":
     """Yield (transcript, project) pairs worth opening, newest tier included.
+
+    The transcript is None when its age could not be read; the caller counts it as unreadable.
 
     `rglob`, not `glob("*/*.jsonl")`: subagent transcripts live at
     `<project>/<session>/subagents/<file>.jsonl`, and on this machine that tier held 1364 of 1408
@@ -180,6 +182,7 @@ def transcript_files(
             except OSError:
                 # Pruned between rglob and stat, or a broken symlink. Never name the path: it is
                 # the project directory and session ID the privacy contract forbids emitting.
+                yield None, project
                 continue
         yield path, project
 
@@ -197,6 +200,9 @@ def scan(
     scanned = 0
     unreadable = 0
     for path, _project in transcript_files(root, cutoff, exclude):
+        if path is None:
+            unreadable += 1
+            continue
         try:
             handle = path.open(encoding="utf-8", errors="replace")
         except OSError:
@@ -388,7 +394,7 @@ def main(argv: "Optional[Sequence[str]]" = None) -> int:
             message,
             args.as_json,
         )
-        return 0
+        return 1
 
     cutoff = None if args.all else datetime.now(timezone.utc) - timedelta(days=args.since)
     exclude = list(FIXTURE_MARKERS) + supplied

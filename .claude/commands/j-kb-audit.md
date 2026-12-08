@@ -56,8 +56,8 @@ Use `=` when the value starts with a dash: `--exclude=-Users-me-Workspace-repo`.
 | `--exclude SUBSTRING` | fixture dirs only | skip a project, repeatable |
 | `--json` | off | machine-readable, including on the degraded paths |
 
-Exit 0 on a report or a missing transcript root, 1 when the repo argument holds no `.claude`
-tree, 2 on a bad flag. It prints no progress; a full run is a silent two-minute wait.
+Exit 0 on a report, 1 on a missing transcript root or a repo argument with no `.claude` tree,
+2 on a bad flag. It prints no progress; a full run is a silent two-minute wait.
 
 Read the limits it prints before the table; they decide what the numbers mean:
 
