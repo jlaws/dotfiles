@@ -904,6 +904,19 @@ class SyncAgentsTests(unittest.TestCase):
                 with self.subTest(path=path):
                     self.assertIn(path, AGENT_REMOVALS)
 
+    def test_removes_retired_skill_directories_from_all_three_trees(self):
+        installed = [
+            self._write_target(f"{tree}/{name}/SKILL.md", "---\nname: old\n---")
+            for name in RETIRED_SKILLS
+            for tree in (".claude/skills", ".agents/skills", ".gemini/antigravity-cli/skills")
+        ]
+
+        sync_agents(self.repo, self.target, self.archive)
+
+        for path in installed:
+            with self.subTest(path=str(path)):
+                self.assertFalse(path.parent.exists())
+
     def test_removes_the_retired_bash_output_guard_from_both_hook_trees(self):
         """The guard was deleted from the repo, but `.claude/hooks` and `.codex/hooks` sync as
         directories and syncing does not prune -- so without an AGENT_REMOVALS entry the installed
