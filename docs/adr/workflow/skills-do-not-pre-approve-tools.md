@@ -74,7 +74,8 @@ remote. Each is workflow-critical, and a prefix rule cannot bound a flag in a la
   deny does not apply.
 
 `npm audit *` also matches `npm audit fix`, which runs an install; every tree denies or prompts
-for that one. The sandbox setting is the control for the rest of this class and stays off.
+for that one. Every tree denies `gh pr merge --admin`; Codex and Antigravity match literal
+prefixes, so they catch only a leading `--admin`. The sandbox setting is the control for the rest of this class and stays off.
 `RETIRED_PERMISSIONS` only grows: deleting an entry would bring the old allow back on any machine
 that still holds it.
 

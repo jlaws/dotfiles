@@ -85,6 +85,7 @@
     "deny": [
       "command(sudo)",
       "command(npm audit fix)",
+      "command(gh pr merge --admin)",
       "read_file(~/.ssh)",
       "read_file(~/.aws)"
     ]
