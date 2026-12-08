@@ -85,8 +85,9 @@ library only — no virtualenv or pip installs at runtime). It performs three ma
 Steps run in privilege order, so a standard (non-admin) user can apply everything that is theirs:
 1. **Per-user** (no admin rights): dotfiles, agent configuration, per-user macOS preferences,
    revealing `~/Library`. The archive is saved before moving on.
-2. **Homebrew** (admin group): Homebrew must be writable by the current user. If it is missing or
-   not writable, this step is skipped with a warning.
+2. **Tooling**: first per-user `rustup` with the `rust-analyzer` component (no admin rights; runs
+   even when Homebrew is skipped), then **Homebrew** (admin group): Homebrew must be writable by
+   the current user. If it is missing or not writable, the Homebrew part is skipped with a warning.
 3. **System-wide** (`sudo`): the admin password is requested once, at the end. Cancel or fail the
    prompt to skip these settings and keep only the per-user changes. The run still exits 0.
 
@@ -109,12 +110,14 @@ Before modifying or overwriting any existing file, the original is saved into th
 - **Security scanners**: `trivy`, `semgrep`, `trufflehog` (run by `/j-security`)
 - **Language tools**: `uv`, `node`, `go`
 - **Language servers**: `pyright`, `gopls`, `lua-language-server` from Homebrew, `typescript-language-server` and `typescript` from npm, `rust-analyzer` as a rustup component
-- **Rust**: `rustup` from its own installer (`sh.rustup.rs`), run only when rustup is missing, with the `rust-analyzer` component. An existing rustup just gets the component.
+- **Rust**: `rustup` from its own installer (`sh.rustup.rs`), run only when rustup is missing (neither on PATH nor in `~/.cargo/bin`), with the `rust-analyzer` component. An existing rustup just gets the component.
 - **Lean**: not installed. Install elan yourself, or let the project that needs it install its pinned version.
 - **AI agent CLIs**: not installed. Install Claude Code, Codex, or Antigravity yourself; setup only syncs their config.
 
-Homebrew formulae, `agent-browser install`, and the npm language servers need a writable Homebrew
-prefix. Homebrew packages are **not** removed on uninstall.
+`rustup` installs per user and runs before Homebrew, so a standard user still gets it. Homebrew
+formulae, `agent-browser install`, and the npm language servers need a writable Homebrew prefix.
+Uninstall removes **neither** Homebrew packages **nor** rustup: `~/.rustup` and `~/.cargo` stay
+in place.
 
 ### 3. Configure macOS
 Sets hundreds of macOS preferences including:

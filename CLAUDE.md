@@ -45,16 +45,16 @@ python3 -m evals.kbeval summarize # free: check results and write evals/baseline
 ```
 
 ### What setup.sh does:
-Steps run in privilege order: every per-user change first (archive saved), then Homebrew (needs an admin-group account; skipped with a warning otherwise), then one `sudo` prompt for system-wide settings. Cancelling the prompt keeps the per-user changes; uninstall follows the same order.
+Steps run in privilege order: every per-user change first (archive saved), then per-user rustup (no admin needed; runs even when Homebrew is skipped), then Homebrew (needs an admin-group account; skipped with a warning otherwise), then one `sudo` prompt for system-wide settings. Cancelling the prompt keeps the per-user changes; uninstall follows the same order.
 
 1. **Syncs dotfiles and agent configurations** to `~` (root dotfiles, `.vim/` runtime, and agent skills/commands/agents replaced; machine-specific agent configuration files merged with repo keys; installed `.md`/`.toml` agent files get `~/.agents/references/`, `~/.claude/references/`, and `~/.gemini/antigravity-cli/skills/` expanded to absolute paths), archiving replaced or merged originals first. Deprecated Codex prompt copies and repo-owned Claude/Codex logging hooks are removed without deleting unrelated local prompts/hooks or historical logs
-2. **Installs tooling**: Homebrew packages (Rust comes from rustup's own installer, with the `rust-analyzer` component, when rustup is missing; Lean is not installed; the Claude Code, Codex, and Antigravity CLIs are not installed): coreutils, moreutils, findutils, fd, wget, just, vim, grep, jq, openssh, git, gh, autojump, mermaid-cli, poppler, agent-browser, uv, node, rg, mole, trivy, semgrep, trufflehog, pyright, go, gopls, lua-language-server; then symlinks `gsha256sum` to `sha256sum`, downloads the Chrome binary `agent-browser` drives, installs `typescript-language-server` and `typescript` via npm, and finishes with `brew cleanup`
+2. **Installs tooling**: first per-user rustup (its own installer when rustup is missing, found on PATH or in `~/.cargo/bin`; then the `rust-analyzer` component; no admin needed, runs even when Homebrew is skipped), then Homebrew packages (Lean is not installed; the Claude Code, Codex, and Antigravity CLIs are not installed): coreutils, moreutils, findutils, fd, wget, just, vim, grep, jq, openssh, git, gh, autojump, mermaid-cli, poppler, agent-browser, uv, node, rg, mole, trivy, semgrep, trufflehog, pyright, go, gopls, lua-language-server; then symlinks `gsha256sum` to `sha256sum`, downloads the Chrome binary `agent-browser` drives, installs `typescript-language-server` and `typescript` via npm, and finishes with `brew cleanup`
 3. **Configures macOS**: ~200 `defaults` settings for Finder, Dock, Safari, security, etc., snapshotting each domain first; user/host-scope settings and `~/Library` apply with the per-user steps, `sudo`-scope settings and system items (`pmset`, `nvram`, firewall, `/Volumes`) after the `sudo` prompt
 
 Every run writes a timestamped archive to `~/.dotfile-archive/<timestamp>/` (files, per-domain
 plist snapshots, `manifest.json`). `--uninstall` reverts a run; reverts are **guarded** — a file
 or setting is only restored if it still matches what setup applied, otherwise left as-is.
-Homebrew packages are not uninstalled.
+Homebrew packages, rustup, `~/.rustup`, and `~/.cargo` are not uninstalled.
 
 ## Repository Structure
 

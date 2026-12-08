@@ -1,7 +1,7 @@
 """Install per-user tooling, then Homebrew packages (which need an admin-group account).
 
-Package installs are not reversed by ``--uninstall``: removing tools the user may now depend on
-(git, node, vim) is riskier than leaving them. This module only applies.
+Package and rustup installs are not reversed by ``--uninstall``: removing tools the user may now
+depend on (git, node, vim, rustup) is riskier than leaving them. This module only applies.
 """
 
 from __future__ import annotations
