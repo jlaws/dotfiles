@@ -212,6 +212,7 @@ class PrivilegeOrderTests(unittest.TestCase):
         self.assertEqual(code, 0)
         sudo_prompt = self._index(calls, lambda c: c["argv"] == ["sudo", "-v"])
         first_brew = self._index(calls, lambda c: c["argv"][:2] == ["brew", "update"])
+        rustup_probe = self._index(calls, lambda c: c["argv"] == ["rustup", "--version"])
         last_brew = self._index(calls, lambda c: c["argv"] == ["brew", "cleanup"])
         last_user_write = self._index(
             calls,
@@ -224,6 +225,7 @@ class PrivilegeOrderTests(unittest.TestCase):
         first_sudo = self._index(calls, lambda c: c["sudo"])
         for user_step in (last_user_write, library):
             self.assertLess(user_step, first_brew)
+        self.assertLess(rustup_probe, first_brew)
         self.assertLess(last_brew, sudo_prompt)
         self.assertLess(sudo_prompt, first_sudo)
 
@@ -247,7 +249,7 @@ class PrivilegeOrderTests(unittest.TestCase):
         argvs = runner.argv_list()
         self.assertEqual(code, 0)
         self.assertNotIn(["brew", "install", "coreutils"], argvs)
-        self.assertFalse(any(argv and argv[0] == "rustup" for argv in argvs))
+        self.assertIn(["rustup", "--version"], argvs)
 
     def test_declined_sudo_keeps_per_user_changes(self):
         def handler(argv):

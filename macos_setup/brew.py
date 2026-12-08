@@ -1,4 +1,4 @@
-"""Install Homebrew packages (which need an admin-group account).
+"""Install per-user tooling, then Homebrew packages (which need an admin-group account).
 
 Package installs are not reversed by ``--uninstall``: removing tools the user may now depend on
 (git, node, vim) is riskier than leaving them. This module only applies.
@@ -10,7 +10,7 @@ import logging
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from macos_setup.shell import Runner
+    from macos_setup.shell import CompletedResult, Runner
 
 _LOG = logging.getLogger(__name__)
 
@@ -39,16 +39,42 @@ BREW_PACKAGES = [
     "trivy",
     "semgrep",
     "trufflehog",
+    "pyright",
+    "go",
+    "gopls",
+    "lua-language-server",
 ]
 
+# rustup's own installer. --no-modify-path because .extra already sources ~/.cargo/env.
+RUSTUP_INSTALL = (
+    "set -o pipefail; curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs"
+    " | sh -s -- -y --no-modify-path --component rust-analyzer"
+)
 
-def _run(runner: Runner, argv: list[str], *, dry_run: bool, check: bool = True) -> None:
-    """Run or, in dry-run mode, log a single install command."""
+
+def _run(
+    runner: Runner, argv: list[str], *, dry_run: bool, check: bool = True
+) -> CompletedResult | None:
+    """Run or, in dry-run mode, log a single install command. Returns None in dry-run mode."""
     if dry_run:
         _LOG.info("would run: %s", " ".join(argv))
-        return
+        return None
     _LOG.info("run: %s", " ".join(argv))
-    runner.run(argv, check=check)
+    return runner.run(argv, check=check)
+
+
+def install_user_tooling(runner: Runner, *, dry_run: bool = False) -> None:
+    """Install rustup with its own installer when missing, and the rust-analyzer component.
+
+    Per-user: needs no admin group.
+    """
+    if runner.run(["rustup", "--version"], capture=True, check=False).ok:
+        argv = ["rustup", "component", "add", "rust-analyzer"]
+    else:
+        argv = ["bash", "-c", RUSTUP_INSTALL]
+    result = _run(runner, argv, dry_run=dry_run, check=False)
+    if result is not None and not result.ok:
+        _LOG.warning("rustup step failed (exit %d): %s", result.returncode, " ".join(argv))
 
 
 def brew_writable(runner: Runner) -> bool:

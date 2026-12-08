@@ -19,7 +19,7 @@ from datetime import datetime
 from pathlib import Path
 
 from macos_setup.archive import Archive, resolve_archive
-from macos_setup.brew import install_packages
+from macos_setup.brew import install_packages, install_user_tooling
 from macos_setup.dotfiles import revert_files, sync_agents, sync_dotfiles
 from macos_setup.logging_setup import configure_logging
 from macos_setup.macos_defaults import SETTINGS, apply_defaults, revert_defaults, split_by_privilege
@@ -284,8 +284,10 @@ def _install(actions: Actions, runner: Runner, repo: Path, home: Path, archive_r
     if not actions.dry_run:
         archive.save()
 
-    # 2. Homebrew: needs a writable prefix (admin group); skipped with a warning otherwise.
+    # 2. Per-user tooling (rustup), then Homebrew: needs a writable prefix (admin group);
+    #    skipped with a warning otherwise. Rust comes first so a standard user still gets it.
     if actions.brew:
+        install_user_tooling(runner, dry_run=actions.dry_run)
         install_packages(runner, dry_run=actions.dry_run)
 
     # 3. System-wide changes: the one sudo prompt, last, so cancelling it loses nothing above.
