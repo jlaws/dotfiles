@@ -125,15 +125,17 @@ runs three times per case. Every paid target takes `CAP` (Budget).
 Every paid run takes a cap in USD: `CAP=<usd>` on `make eval-pilot`, `eval-smoke`, and
 `eval-baseline`, and `--cap-usd <usd>` on `python3 -m evals.kbeval run`, `pilot`, `smoke`, and
 `baseline`. Without it the target stops (`CAP is required: ask the owner how much this run may
-spend, then pass CAP=<usd>`) and the command exits 2 on the missing argument, before staging or any
-paid call. The agent asks the owner for the amount before every paid run, using the
-`make eval-affected` estimate or the figures under Pilot measurements as a guide. Nothing tracks
-spend across runs.
+spend, then pass CAP=<usd> on the make command line`) and the command exits 2 on the missing
+argument, before staging or any paid call. `CAP` counts only on the make command line, not from the
+environment, and must be a plain number (digits with at most one dot); the command rejects a cap
+below $0.01, the smallest batch cap. The agent asks the owner for the amount before every paid
+run, using the `make eval-affected` estimate or the figures under Pilot measurements as a guide.
+Nothing tracks spend across runs.
 
 The cap covers that one run: every step of a plan shares it. The command prints
 `<purpose>: run cap $<cap>` on stderr before the first step and
-`<purpose>: spent $<spent> of run cap $<cap>` when it ends. When less than one cent is left, no
-further step starts and the command exits 2 with
+`<purpose>: spent $<spent> of run cap $<cap>` when it ends, including on an interrupt or error.
+When less than one cent is left, no further step starts and the command exits 2 with
 `<purpose>: run cap reached (cap $<cap>, spent $<spent>); no step started. Rerun with a larger CAP to continue; finished batches are reused.`
 A rerun starts a fresh cap, and batches already complete are skipped at no cost.
 
@@ -147,12 +149,14 @@ Each batch's `--max-cost-usd` is the smaller of two limits:
 When the bound is under one cent the batch is not started (`cap: batch <label> not started; cap
 $<x> is bound by <limit>; the smallest cap that starts a batch is $<y> (or lower --jobs to shrink
 the reserve)`) and the command exits 2 before any paid call. A cap at or below the reserve hits
-this on the first batch: `--cap-usd 1 --jobs 2` on one case reserves $1.00 and needs $1.01. A batch charges its reported cost to the run
-cap. A batch whose cost is unknown (an interrupt, an unreadable result, a cost that is missing,
-negative, or not a number, a key leak) charges its whole batch cap and says
-`<label>: cost unknown; counted the $<x> batch cap against the run cap`. A run that never loaded
-(`No eval cases found`, an untrusted plugin) charges $0. If a step's runs in flight finish past the
-cap, the closing line adds `(over by $<x>: runs in flight finished past it)`.
+this on the first batch: a smoke (one run per case) with `--cap-usd 1 --jobs 2` on one case
+reserves $1.00 and needs $1.01. A batch charges its reported cost to the run cap. A batch whose
+cost is unknown (an interrupt or any other exception from the CLI call, an unreadable result, a
+cost that is missing, negative, or not a number, a key leak) charges its whole batch cap and says
+`<label>: cost unknown; counted the $<x> batch cap against the run cap` (after an interrupt or
+exception, `cost unknown` follows `interrupted; ` or the exception's class name). A run that never
+loaded (`No eval cases found`, an untrusted plugin) charges $0. If a step's runs in flight finish
+past the cap, the closing line adds `(over by $<x>: runs in flight finished past it)`.
 
 One CLI version holds for a whole invocation. The runner resolves `claude` once to its real path
 and runs that binary throughout, so a symlink repointed mid-run changes nothing. Before each
