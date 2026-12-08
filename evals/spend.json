@@ -3,7 +3,7 @@
   "totals": {
     "byModel": {
       "claude-opus-5-5": 1245.0319,
-      "claude-sonnet-5-5": 869.0107
+      "claude-sonnet-5-5": 944.5604
     },
     "byPurpose": {
       "audit-probe": 1.6549,
@@ -24,13 +24,17 @@
       "pilot": 3.4145,
       "probe-land-uncommitted-work": 0.3908,
       "research-paper-pr4": 17.6784,
-      "smoke-ab-pre-plan-kb": 4.9295,
+      "smoke-ab-desc-revert": 0.0587,
+      "smoke-ab-pre-plan-kb": 13.0884,
+      "smoke-ab-pre-plan-kb-prompt-audit": 10.3428,
+      "smoke-chore-drop-autocompact-raise-smoke-cap": 45.984,
       "smoke-feat-kb-evals-agents": 35.0462,
       "smoke-feat-kb-evals-consult-commands": 20.8341,
       "smoke-feat-kb-evals-skills": 39.1492,
       "smoke-feat-kb-evals-workflow-commands": 18.947,
       "smoke-fix-kb-asset-and-case-defects": 13.9898,
       "smoke-rerun-kb-asset-and-case-defects": 8.4313,
+      "smoke-test-kb-citation-guard-and-effect-cases": 11.0053,
       "trigger-recall-base": 28.547,
       "trigger-recall-effects": 20.5707,
       "trigger-recall-effects-sdd": 6.0038,
@@ -44,6 +48,6 @@
       "trigger-recall-r2": 12.2754,
       "trigger-recall-r3": 7.3696
     },
-    "totalUsd": 2114.0426
+    "totalUsd": 2189.5923
   }
 }
