@@ -178,6 +178,6 @@ Starting Task 4 (Write API endpoints)...
 ## Integration
 
 **Receives plans from:** `writing-plans`
-**Hands off to:** the diff-review command when all tasks complete; its Step 7 opens the PR without asking, and Merge and Continue takes it from there
+**Hands off to:** `/j-review` when all tasks complete; its Step 7 opens the PR without asking, and Merge and Continue takes it from there
 **Uses:** `verification-before-completion` for verdict grammar when reporting step outcomes
 **Alternative mode:** `subagent-driven-development` - dispatches a fresh subagent per task instead of executing inline. Its Execution Mode section decides between the two. Both share the same living-document ledger.

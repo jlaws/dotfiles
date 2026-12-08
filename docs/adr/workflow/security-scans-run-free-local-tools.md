@@ -10,7 +10,7 @@ updated: 2026-12-08
 
 `/j-security` detects scanner config and reasons about code; it is the KB's LLM security review.
 The owner asked for security tools installed by setup, limited to free tools that run locally.
-A separate KB command that ran them (an earlier `/j-security`, unrelated to the current review
+A separate KB command that ran them (an earlier `/j-security`, unrelated to the current `/j-security`
 command) shipped on 2026-12-07 and was removed on 2026-12-08: the owner wants
 each repository to run its scanners itself.
 
