@@ -38,8 +38,9 @@ and suppressions.
 ## Consequences
 **Gained**: the scanners are on every machine setup runs on, at no cost.
 **Accepted**: no dynamic exploitation and no second model's opinion. A repository without a
-scanner target gets no scans. Scanner calls prompt for permission in default mode. semgrep's registry rules are fetched at scan time and are licensed for
-internal use only, so they are never vendored into the KB.
+scanner target gets no scans. Scanner calls prompt for permission in default mode. semgrep's
+registry rules are fetched at scan time and are licensed for internal use only, so they are never
+vendored into the KB.
 
 ## Ruled Out
 | Idea | Why ruled out | When |
