@@ -2936,7 +2936,7 @@ class AgentConfigArchitectureTests(unittest.TestCase):
             (skill("writing-plans"), "Named mutations"),
             (skill("code-review-patterns"), "Missed entry points"),
             (skill("subagent-driven-development"), "reversible ambiguity"),
-            (skill("test-driven-development"), "write none"),
+            (skill("test-driven-development"), "mock the behavior away or restate the code"),
             (skill("project-scaffolding"), "one per variant"),
             (skill("config-security-audit"), "PERM-5"),
             (create_pr, "left unstaged"),
