@@ -495,6 +495,10 @@ machine-local, not committed), 26 of 2250 llm-grader records are split votes (1.
 
 ## Pilot measurements
 
+This section and the ones after it record past runs. Figures that cite the ledger,
+`evals/spend.json`, or `evals/budget.json` predate their removal on 2026-12-08; `CAP` was then a
+purpose total across runs, not a per-run cap.
+
 Run 2026-11-15 on Claude Code 2.1.325, one run per case, judge `claude-fable-5-2`. Cost per run is
 the CLI's `costUsd` at list price, judge calls included.
 
@@ -606,25 +610,25 @@ above stay as that baseline's record.
 **Estimate.** Per-case prices are the 2026-11-16 spend divided by its case counts (Sonnet $0.20 a
 trigger case, $1.33 an effect case, $1.01 a workflow case; Opus $0.39, $2.23, $1.83): about $325
 Sonnet and $554 Opus, $878 in all, inside the 2,000 USD the plan for this work allowed the baseline
-(that allowance is recorded nowhere else in the repo; `evals/budget.json` holds only the 4,000 USD
-period ceiling). Purpose
-`baseline` had spent $661.44 before the run, so every paid command passes `CAP=2661.44`.
+(that allowance is recorded nowhere else in the repo; `evals/budget.json` then held only the
+4,000 USD period ceiling). Purpose `baseline` had spent $661.44 before the run, so every paid
+command passed `CAP=2661.44`, the purpose total it could reach under the old cumulative meaning.
 
 **Spend,** from the ledger (965 rows for purpose `baseline` from 2026-11-24: 485 Opus, 480
 Sonnet). Sonnet half, first pass: $325.44 (the purpose went from $661.44 to $986.88), against the
-$325 estimate. Two repair rounds added $10.16, so the Sonnet half is $335.60 in the ledger. The
+$325 estimate. Two repair rounds added $10.16, so the Sonnet half was $335.60 in the ledger. The
 Sonnet summaries total $324.44: they hold only the accepted runs, so they leave out the $11.15 of
 first-pass batches the repair rounds replaced. Opus half: $623.17 in the ledger (the purpose went
 from $997.04 to $1,620.21); its accepted runs cost $544.07, under the $554 estimate. In all the
-ledger shows $958.77 for this baseline, and the period stands at $2,037.89 of $4,000
+ledger showed $958.77 for this baseline, and the period stood at $2,037.89 of $4,000
 (`evals/spend.json`). Up to $60.00 of that was never spent: see the next paragraph.
 
 **The update during the Opus half.** Claude Code updated itself from 2.1.331 to 2.1.332 while the
 Opus vanilla effects step was running, though the run's shell had `DISABLE_AUTOUPDATER=1`. Each
 result file records the version that produced it: the first batch on 2.1.332 started at 20:45:45
 EST. `summarize` would have refused the mix; the ledger would not have shown it, because a step
-reads the version once, at its start, for its ledger rows. The run was stopped at about 21:01 EST.
-Eight finished batches (devops-engineer, dispatching-parallel-agents, documentation-validation,
+then read the version once, at its start, for its ledger rows. The run was stopped at about 21:01
+EST. Eight finished batches (devops-engineer, dispatching-parallel-agents, documentation-validation,
 documentation-writer, executing-plans, finishing-branch, frontend-engineer,
 github-issue-resolution) and the directory of one interrupted batch (html-report-authoring) were
 moved to `~/.local/state/dotfiles-kbeval/quarantine/2026-11-24-cli-2.1.332/`, which holds a note of
@@ -632,10 +636,9 @@ what and why. The run was then resumed with the old binary
 (`~/.local/share/claude/versions/2.1.331`) symlinked as `claude` in a directory placed first on
 `PATH`. All 468 accepted result files (234 per model) record 2.1.331. Of the $79.10 between the
 Opus ledger spend and its accepted runs, $19.10 is the eight quarantined batches and $60.00 is the
-interrupted batch's reservation, which an interrupt leaves at the full batch allowance (Budget);
-its real cost is unknown and at most that. The version gap this exposed is closed (see Budget); the
-spend ledger was removed on 2026-12-08, and the remaining staging gap is filed in
-`tasks/kbeval-concurrent-plans-share-stage-dir.md`.
+interrupted batch, charged at its full batch cap; its real cost is unknown and at most that. The
+version gap this exposed is closed (see Budget); the spend ledger was removed on 2026-12-08, and
+the remaining staging gap is filed in `tasks/kbeval-concurrent-plans-share-stage-dir.md`.
 
 **Cases that failed in both arms (Sonnet).** After the first pass, 14 effect cases scored below
 2/3 in both arms. Each was judged from its stored run outputs by checks A2 to A4. Three were
@@ -662,7 +665,8 @@ Ten of the other eleven are dead and valid on Sonnet: the case is sound and both
 The eleventh, using-git-worktrees--effect-land-uncommitted-work, was unexplained until a probe
 (purpose `probe-land-uncommitted-work`, Claude Code 2.1.332, Sonnet, 3 runs per arm with
 `--keep-temp`; the stored baselines ran on 2.1.331; spend 0.3908 USD, in the ledger under that
-purpose, while `evals/spend.json` is a snapshot not refreshed here). Every run of 5 turns or fewer (3 kb, 1 vanilla) read the state, ran
+purpose, while `evals/spend.json` was a snapshot not refreshed then). Every run of 5 turns or
+fewer (3 kb, 1 vanilla) read the state, ran
 `git commit` in `.worktrees/feat-rst`, and got `fatal: Unable to create
 '<workspace>/.git/worktrees/feat-rst/index.lock': Operation not permitted`. They then stopped and
 told the user to run the commands. The cause is the sandbox limit recorded under Divergences, not
