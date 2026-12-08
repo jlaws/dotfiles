@@ -61,7 +61,10 @@ def state_root() -> Path:
 
 
 class RunCap:
-    """The hard cap (USD) the owner set for one paid run, shared by every step of that run."""
+    """The run cap (USD) the owner set for one paid run, shared by every step of that run.
+
+    New batches stop at the cap; runs already in flight can finish past it.
+    """
 
     def __init__(self, usd: float):
         """Start the run with nothing spent."""

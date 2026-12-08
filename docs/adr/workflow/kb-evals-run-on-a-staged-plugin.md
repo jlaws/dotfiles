@@ -30,9 +30,9 @@ We will **stage the Claude tree into two temporary plugins and run each with `--
 Delta is kb minus vanilla, computed on result graders only. There are three suites (triggers,
 effects, workflows), each in its own eval dir; triggers run on kb only. Models are Opus 5.5 and
 Sonnet 5.5, with Fable 5.2 as the sole judge. Each case runs three times. Every paid run takes a
-hard cap in USD that the owner sets for that run (`CAP=<usd>`); no spend is tracked across runs, and
-a batch whose cost is unknown counts its whole batch cap against the run. Compact summaries are committed;
-raw results stay machine-local. Runs bill an API key. One invocation holds one CLI version:
+run cap in USD that the owner sets for that run (`CAP=<usd>`; runs in flight can finish past it);
+no spend is tracked across runs, and a batch whose cost is unknown counts its whole batch cap
+against the run. Compact summaries are committed; raw results stay machine-local. Runs bill an API key. One invocation holds one CLI version:
 - The runner pins `claude` to its real path once and runs that binary throughout.
 - It checks the version before each batch's paid call; a change stops the run with exit 4 and no
   new charge.

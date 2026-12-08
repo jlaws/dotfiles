@@ -35,7 +35,7 @@ make eval-lint       # free: lint eval cases; ends "0 problems"
 make eval-pilot CAP=<usd>         # bills ANTHROPIC_API_KEY: pilot cases
 make eval-smoke ASSETS="..." CAP=<usd>   # bills ANTHROPIC_API_KEY: one-run smoke for named assets
 make eval-baseline MODEL=... CAP=<usd>   # bills ANTHROPIC_API_KEY: full baseline for one model
-# every paid target refuses to start without CAP=<usd>, that run's hard cap; ask the owner for the amount each time
+# every paid target refuses to start without CAP=<usd>, that run's cap (runs in flight can finish past it); ask the owner for the amount each time
 make eval-compare OLD=... NEW=... # free: compare two baseline summaries
 make eval-headroom   # free: classify effect and workflow cases from evals/baselines/; each suite ends "<n> cases: <s> saturated, <d> dead, <k> kb-below-vanilla, <x> discriminating, <u> unmeasured"
 make eval-affected   # free: assets a diff touches, as one line for ASSETS=, and the projected smoke cost on stderr

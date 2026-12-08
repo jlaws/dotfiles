@@ -11,7 +11,7 @@ sync it to `~`.
 `eval-pilot`, `eval-smoke`, and `eval-baseline` bill the API key; every other target below is free.
 Export `ANTHROPIC_API_KEY` first. Only the paid targets set `KBEVAL_ALLOW_PAID=1`; without it the
 runner refuses to call `claude`. Each paid target refuses to start without `CAP=<usd>`, that run's
-hard cap (Budget). Ask the owner for the amount before every paid run.
+cap; runs in flight can finish past it (Budget). Ask the owner for the amount before every paid run.
 
 ```bash
 make eval-stage                      # free: build $TMPDIR/kbeval-kb and $TMPDIR/kbeval-vanilla

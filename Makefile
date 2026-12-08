@@ -34,7 +34,8 @@ check: format-check lint typecheck
 verify: check test
 
 # KB evals (evals/README.md). Stage and lint are free; pilot, smoke, and baseline bill an API key
-# and refuse to start without CAP=<usd>, that run's hard cap. Ask the owner for the amount each time.
+# and refuse to start without CAP=<usd>, that run's cap; runs in flight can finish past it, and the
+# closing line says by how much. Ask the owner for the amount each time.
 STAGE_ROOT := $(or $(TMPDIR),/tmp)
 
 eval-stage:

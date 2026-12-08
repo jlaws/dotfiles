@@ -20,7 +20,8 @@ from evals.kbeval import summary as ksummary
 
 REPO = Path(__file__).resolve().parents[2]
 CAP_HELP = (
-    "required: the most this run may spend (USD); ask the owner for the amount before each run"
+    "required: the run cap (USD); no batch starts past it, but runs in flight can finish past it; "
+    "ask the owner for the amount before each run"
 )
 
 
