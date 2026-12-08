@@ -14,15 +14,17 @@ limited to free tools that run locally plus the LLM already executing the comman
 
 ## Decision Drivers
 * **Must use only free tools that run locally, plus the LLM already running the command** (user request)
-* **Must not send code, findings, or secrets to a vendor**
+* **Must send nothing beyond the session's own model provider, and no secret value even to it**
 
 ## Decision
 
 We will use **trivy, semgrep, and trufflehog, run locally by a user-invoked `/j-security`, with
 triage by the in-session `security-reviewer`**.
 - Setup installs the three from homebrew-core.
-- No code, finding, or secret is sent to a vendor: trivy telemetry and version check off, semgrep
-  metrics off, trufflehog verification and self-update off.
+- Nothing is sent beyond the session's own model provider: trivy telemetry and version check off,
+  semgrep metrics off, trufflehog verification and self-update off.
+- Secret values stay out of the session's context: the command and the reviewer read only a `jq`
+  projection of trufflehog's output (file, line, commit, detector, verified).
 - Only vulnerability-database and rule downloads reach the network.
 
 ## Rationale
