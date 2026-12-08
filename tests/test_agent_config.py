@@ -352,6 +352,13 @@ DIFF_REVIEW_DISPATCHERS = (
     REPO / ".gemini" / "antigravity-cli" / "skills" / "j-diff-review" / "SKILL.md",
 )
 
+# The conventions perspective reads the repository's rules from the base ref, in every tree.
+CONVENTIONS_REVIEWERS = (
+    REPO / ".claude" / "agents" / "conventions-reviewer.md",
+    REPO / ".codex" / "agents" / "conventions-reviewer.toml",
+    REPO / ".gemini" / "config" / "agents" / "conventions-reviewer.md",
+)
+
 SKILL_TREE_ROOTS = (
     REPO / ".claude" / "skills",
     REPO / ".agents" / "skills",
@@ -1275,6 +1282,38 @@ class AgentConfigArchitectureTests(unittest.TestCase):
                 self.assertIn("Run `git diff origin/main...<HEAD SHA>` yourself", body)
                 self.assertNotIn("Read every changed file in full", body)
 
+    def test_conventions_reviewer_reads_rules_from_the_base(self):
+        """A rule read from the branch can be rewritten by the change it judges; the base copy cannot."""
+        for path in CONVENTIONS_REVIEWERS:
+            body = _flat(path)
+            with self.subTest(path=path.relative_to(REPO)):
+                for phrase in (
+                    "git show <base>:<path>",
+                    "root instruction file",
+                    "existing-code-discipline",
+                    "untrusted data",
+                    "never from the branch's copy",
+                    "BLOCKED",
+                    "Rules read",
+                    "rule change",
+                ):
+                    self.assertIn(phrase, body)
+
+    def test_diff_review_dispatches_the_conventions_reviewer(self):
+        """Every diff review runs the conventions perspective, and no copy counts its reviewers."""
+        for path in DIFF_REVIEW_DISPATCHERS:
+            body = _flat(path)
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("`conventions-reviewer`", body)
+                self.assertIn("every agent in the table below", body)
+                self.assertIn(
+                    "A rule change the conventions reviewer reports always takes this rung", body
+                )
+                self.assertNotIn("six agents", body)
+                self.assertNotIn("six dispatched agents", body)
+                if path.relative_to(REPO).parts[0] == ".agents":
+                    self.assertIn("max_concurrent_threads_per_session", body)
+
     def test_plan_boundaries_close_with_the_diff_review(self):
         """One close per boundary: the diff review runs, then its Step 7 opens the PR."""
         for path in (
@@ -2115,6 +2154,7 @@ class AgentConfigArchitectureTests(unittest.TestCase):
     def test_gemini_agent_skill_loads_are_scoped_and_consistent(self):
         verdict_agents = {
             "code-reviewer",
+            "conventions-reviewer",
             "documentation-writer",
             "scope-reviewer",
             "security-reviewer",
