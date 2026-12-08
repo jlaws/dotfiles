@@ -67,7 +67,7 @@ Reference library at `~/.agents/references/data/`:
 
 Reference library at `~/.agents/references/security/`:
 - auth-implementation-patterns, ci-and-supply-chain, compliance-and-data-privacy
-- dependabot-renovate-config, dependency-auditing, secrets-management
+- dependabot-renovate-config, dependency-auditing, scanner-run-playbook, secrets-management
 - security-analysis, vulnerability-review-pipeline
 
 Reference library at `~/.agents/references/devops/`:

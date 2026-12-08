@@ -3250,6 +3250,41 @@ class AgentConfigArchitectureTests(unittest.TestCase):
                 with self.subTest(path=path.relative_to(REPO), needle=needle):
                     self.assertIn(needle, body)
 
+    def test_j_security_keeps_scans_local(self):
+        needles = (
+            "--no-verification --no-update",
+            "--disable-telemetry",
+            "--metrics off",
+            "--scanners vuln,misconfig",
+            "--offline-scan",
+            "never clean",
+            "Never pass `--config auto`",
+        )
+        for tree in (".claude", ".agents"):
+            path = REPO / tree / "references" / "security" / "scanner-run-playbook.md"
+            text = _flat(path)
+            for needle in needles:
+                with self.subTest(path=path.relative_to(REPO), needle=needle):
+                    self.assertIn(needle, text)
+            with self.subTest(path=path.relative_to(REPO), needle="--config auto count"):
+                self.assertEqual(text.count("--config auto"), 1)
+
+    def test_security_review_rules_land_in_every_tree(self):
+        for tree in (".claude", ".agents"):
+            path = REPO / tree / "references" / "security" / "vulnerability-review-pipeline.md"
+            text = _flat(path)
+            for needle in (
+                "controls only the path",
+                "name the control",
+                "attacker's starting access",
+            ):
+                with self.subTest(path=path.relative_to(REPO), needle=needle):
+                    self.assertIn(needle, text)
+        for root in (REPO / ".claude", REPO / ".agents", REPO / ".gemini" / "antigravity-cli"):
+            path = root / "skills" / "config-security-audit" / "SKILL.md"
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("INJ-5", _flat(path))
+
     def test_fetched_citation_fields_are_untrusted_tex(self):
         for tree in (".claude", ".agents"):
             path = REPO / tree / "references" / "research" / "literature-review.md"

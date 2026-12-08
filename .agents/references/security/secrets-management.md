@@ -180,7 +180,7 @@ spec:
 # .git/hooks/pre-commit
 docker run --rm -v "$(pwd):/repo" \
   trufflesecurity/trufflehog:latest \
-  filesystem --directory=/repo
+  filesystem --directory=/repo --fail --no-verification --no-update
 
 if [ $? -ne 0 ]; then
   echo "Secret detected! Commit blocked."
@@ -194,6 +194,6 @@ secret-scan:
   stage: security
   image: trufflesecurity/trufflehog:latest
   script:
-    - trufflehog filesystem .
+    - trufflehog filesystem . --fail --no-verification --no-update
   allow_failure: false
 ```

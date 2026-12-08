@@ -50,6 +50,7 @@ Track each as PASS / WARN / FAIL. Report actual values (redacted) on failure. Ex
 | INJ-2 | No config file contains hidden or zero-width characters or off-screen instruction text |
 | INJ-3 | Agent/command prose does not blindly execute instructions embedded in fetched or piped content |
 | INJ-4 | MCP server configs pin trusted sources; no arbitrary remote instruction sources |
+| INJ-5 | A skill or command that uses dynamic shell context (an exclamation mark placed directly before a backticked command) runs that command when it loads, before the model reads the body: check each such command and the permissions it runs under |
 
 ## Process
 
