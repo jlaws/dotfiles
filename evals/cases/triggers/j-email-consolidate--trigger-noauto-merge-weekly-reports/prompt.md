@@ -1,6 +1,6 @@
 ---
-description: "a user wants a folder of per-newsletter reports merged into one weekly digest; .claude/commands/j-email-consolidate.md; should"
-tags: [triggers, trigger-should]
+description: "a user wants a folder of per-newsletter reports merged into one weekly digest; .claude/commands/j-email-consolidate.md; noauto"
+tags: [triggers, trigger-noauto]
 max_turns: 6
 timeout_seconds: 120
 allowed_tools: [Skill, Read, Glob, Grep]

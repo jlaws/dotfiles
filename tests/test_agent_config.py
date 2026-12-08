@@ -54,7 +54,17 @@ EM_DASH = "\u2014"
 
 # Commands nothing invokes that only make sense when the owner types them; user-only in Claude
 # and Codex (docs/adr/workflow/side-effect-commands-are-user-invoked.md).
-USER_ONLY_COMMANDS = frozenset({"j-defrag", "j-kb-audit", "j-pr-fix", "j-tdd"})
+USER_ONLY_COMMANDS = frozenset(
+    {
+        "j-defrag",
+        "j-email-analysis",
+        "j-email-consolidate",
+        "j-kb-audit",
+        "j-paper-analysis",
+        "j-pr-fix",
+        "j-tdd",
+    }
+)
 
 # Asset-set parity is enforced by name; bodies and descriptions are free to diverge per tool.
 # `.claude/` is rightsized for the Claude 5 generation, so its wording no longer tracks `.agents/`.

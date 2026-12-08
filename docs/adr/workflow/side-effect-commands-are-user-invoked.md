@@ -29,7 +29,7 @@ evidence above stands alone.
 
 ## Decision
 
-We will make **exactly j-pr-fix, j-tdd, j-defrag, and j-kb-audit** user-invoked. The criterion: nothing
+We will make **exactly j-pr-fix, j-tdd, j-defrag, j-kb-audit, j-email-analysis, j-email-consolidate, and j-paper-analysis** user-invoked. The criterion: nothing
 invokes the command and it only makes sense when the owner types it. A side effect is not required:
 j-kb-audit only reads and reports, but it audits the owner's own knowledge base on request.
 

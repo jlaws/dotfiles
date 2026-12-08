@@ -1,6 +1,6 @@
 ---
-description: "a user pastes an AI research newsletter and wants its links extracted, categorized, and summarized; .claude/commands/j-email-analysis.md; should"
-tags: [triggers, trigger-should]
+description: "a user pastes an AI research newsletter and wants its links extracted, categorized, and summarized; .claude/commands/j-email-analysis.md; noauto"
+tags: [triggers, trigger-noauto]
 max_turns: 6
 timeout_seconds: 120
 allowed_tools: [Skill, Read, Glob, Grep]
