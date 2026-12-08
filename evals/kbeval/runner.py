@@ -41,6 +41,8 @@ P95_RUN_USD = 1.0
 RUN_ALLOWANCE_P95S = 10
 RUN_ALLOWANCE_FLOOR_USD = 5.0
 MIN_CAP_USD = 0.01
+# Float slack for cap comparisons, so a cap rounded to whole cents still clears MIN_CAP_USD.
+CAP_TOLERANCE_USD = 1e-9
 API_ERROR = re.compile(
     r"(?i)\bapi error\b|rate.?limit|overloaded|usage.?limit|\bstatus(?: code)?:? ?(?:429|5\d\d)\b"
     r"|\b(?:429|529)\b|econnreset|etimedout|connection (?:reset|refused)"
@@ -364,7 +366,7 @@ class _Batches:
             _err(f"{label}: claude --version {seen}; stopping before the paid call")
             return VERSION_STOP, None
         cap, bound = self.cap(len(case_dirs))
-        if cap < MIN_CAP_USD:
+        if cap < MIN_CAP_USD - CAP_TOLERANCE_USD:
             _err(
                 f"cap: batch {label} not started; cap ${cap:.2f} is bound by {bound}; "
                 f"the smallest cap that starts a batch is "

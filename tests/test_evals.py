@@ -1362,6 +1362,7 @@ class RealTreeTests(unittest.TestCase):
 
 import contextlib  # noqa: E402
 import io  # noqa: E402
+import itertools  # noqa: E402
 import sys  # noqa: E402
 from unittest import mock  # noqa: E402
 
@@ -3251,6 +3252,32 @@ class OrchestratePlanTests(OrchestrateTests):
         self.assertIn("run cap $1.00", err.getvalue())
         self.assertIn("in-flight reserve $1.00", err.getvalue())
         self.assertIn("smallest cap that starts a batch is $1.01", err.getvalue())
+
+    def test_the_suggested_smallest_cap_starts_the_batch(self):
+        cli = FakeCli(lambda args: (result_doc({case_arg(args): [None]}, cost=0.01), 0, ""))
+        hint = re.compile(r"smallest cap that starts a batch is \$([0-9.]+)")
+        for jobs, runs, p95 in itertools.product((1, 2, 3, 7, 8), (1, 2, 3), (1.0, 0.1, 0.3)):
+            with self.subTest(jobs=jobs, runs=runs, p95=p95):
+                shutil.rmtree(self.state, ignore_errors=True)
+                options = {"plugin": self.plugin, "state": self.state, "p95": p95}
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    status = krunner.run(
+                        "effects", "kb", MODEL, runs, "test", ["j-demo"], jobs, cli,
+                        **options, cap=krunner.RunCap(0.01),
+                    )  # fmt: skip
+                self.assertEqual(status, 2)
+                suggested = float(hint.search(err.getvalue()).group(1))
+                calls = len(cli.calls)
+                with contextlib.redirect_stderr(io.StringIO()) as err:
+                    krunner.run(
+                        "effects", "kb", MODEL, runs, "test", ["j-demo"], jobs, cli,
+                        **options, cap=krunner.RunCap(suggested),
+                    )  # fmt: skip
+                self.assertEqual(len(cli.calls), calls + 1, err.getvalue())
+                self.assertGreater(
+                    float(cli.calls[-1][cli.calls[-1].index("--max-cost-usd") + 1]), 0
+                )
 
 
 class EntryPointTests(OrchestrateTests):

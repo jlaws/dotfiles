@@ -41,7 +41,7 @@ def announce_cap(purpose: str, cap: runner.RunCap) -> None:
 
 def cap_spent(purpose: str, cap: runner.RunCap) -> bool:
     """Return True (after saying so on stderr) when too little of the cap is left to start a step."""
-    if cap.left >= runner.MIN_CAP_USD:
+    if cap.left >= runner.MIN_CAP_USD - runner.CAP_TOLERANCE_USD:
         return False
     print(
         f"{purpose}: run cap reached (cap ${cap.usd:.2f}, spent ${cap.spent:.2f}); no step started. "
