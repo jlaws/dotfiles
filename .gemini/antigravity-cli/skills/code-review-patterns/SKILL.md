@@ -47,6 +47,7 @@ description: "Use when reviewing PRs or responding to review feedback."
 - **Option side effects**: when a diff starts passing an existing option on one code path, search every condition in the callee keyed on that option's presence or value.
   - Such a condition can switch sibling behavior (filters, pairing, refuse-vs-skip) the author did not intend.
   - Tests that only check the constructed arguments miss it.
+- **Missed entry points**: for state the diff changes, search every function that creates, updates, re-renders, or tears down that state, plus sibling variants. A change applied on create but not on update passes every test that only exercises create.
 - **Vacuous tests**: for each new test, name the code change that would make it fail; if none exists, report it as vacuous. Also check configurations where it passes vacuously (an env var or config that overrides the guarded behavior). Typical shapes: assertions on a type the type system already fixes, and loop-guarded assertions whose predicate is never true.
   - Guarded assertions: credit `if x is not None: assert ...` only after running the fixture and confirming which branch it takes. A branch that never runs asserts nothing.
 - **Coincident fixtures**: when code reads a value in two roles (min/max, low/high, first/second operand), check that some fixture makes the roles differ; if every fixture makes them coincide, a swap is invisible. The same holds for probabilities fixed at 0.5, one seed, one replicate, or dimensions that share a size

@@ -36,6 +36,7 @@ Follow these steps in order:
   - If `{{args}}` is provided, use it as commit message (imperative mood, <72 chars)
   - Otherwise summarize `git diff --cached --stat` into an imperative <72 char message
   - Run `git commit -m "<message>"`
+  - After `git commit`, compare `git status --porcelain` with its output before the commit. A file that was staged and now shows as modified was rewritten by a pre-commit hook, so the commit holds the pre-hook bytes and its rewrite is left unstaged: `git add` exactly those files and `git commit --amend --no-edit` before pushing. Never stage a file that was unstaged or untracked before the commit.
 - If nothing staged, skip
 
 ## 4. Push & Create PR

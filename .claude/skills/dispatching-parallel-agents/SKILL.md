@@ -82,6 +82,7 @@ For large or automated fan-outs (e.g. the harness Workflow tool), apply these:
 - **Isolated copy per parallel edit**: agents mutating the same files concurrently each need their own worktree (see Workspace Selection above and `using-git-worktrees`).
 - **Forks and resume**: a fork inherits the conversation, reads the parent's prompt cache, and cannot fork again. Explore and Plan agents are one-shot. `SendMessage` resumes `general-purpose` and custom agents. Reviewers never fork: a review needs a fresh context with no author intent.
 - **Adversarial cross-check**: route each finding to an independent verifier and report only survivors (see `code-review-patterns` debate mode). A finding one agent produced and the same agent confirmed is not verified.
+- **Scoped checks per writer**: a parallel writer runs only the tests for the files it changed, plus lint and typecheck. Anything that binds a fixed port, starts its own server, or writes shared build output runs once in the orchestrator after integration: several writers each running the full suite saturate the machine and collide on ports, and the collisions read as test failures. A test that times out is a finding to report with its duration, not to rerun.
 
 ### Choosing an execution mode
 

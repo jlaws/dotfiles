@@ -6,6 +6,7 @@ Validate the working tree first and stage only relevant files. A clean working t
 If the current branch is `main` or `master`, derive a feature branch name before committing, as `type/short-description` (`type` is `feat`, `fix`, `docs`, `chore`, `refactor`, or `test`; lowercase letters, digits, `/`, `.`, `_`, `-`), from the user's message or a summary of the changes.
 For the PR body bullets, run `git fetch origin main`, then `git log --oneline origin/main..<branch>`.
 Use imperative commit messages under 72 characters.
+After `git commit`, compare `git status --porcelain` with its output before the commit. A file that was staged and now shows as modified was rewritten by a pre-commit hook, so the commit holds the pre-hook bytes and its rewrite is left unstaged: `git add` exactly those files and `git commit --amend --no-edit` before pushing. Never stage a file that was unstaged or untracked before the commit.
 When creating a PR, always write an explicit title and body from the actual diff and commit history. Never rely on `--fill`. The body has a summary, a Test Plan with the verification that ran, and a Merge Danger section: one-way or two-way door, blast radius in one word, and how to revert.
 If a PR is already open for the branch, push to it and report its URL instead of creating a second one.
 Return the branch name, commit summary, changed-file summary, and the PR URL.

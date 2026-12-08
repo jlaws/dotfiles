@@ -2908,6 +2908,35 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         for phrase in ("stop_hook_active", "near-miss test", "Skips the permission prompt"):
             self._assert_flat_contains(hooks, phrase)
 
+        def skill(name):
+            return tuple(root / name / "SKILL.md" for root in SKILL_TREE_ROOTS)
+
+        def command(name):
+            return (
+                REPO / ".claude" / "commands" / f"{name}.md",
+                REPO / ".agents" / "skills" / f"cmd-{name}" / "SKILL.md",
+                REPO / ".gemini" / "antigravity-cli" / "skills" / name / "SKILL.md",
+            )
+
+        create_pr = (
+            REPO / ".claude" / "agents" / "create-pr.md",
+            REPO / ".gemini" / "config" / "agents" / "create-pr.md",
+            REPO / ".codex" / "agents" / "create-pr.toml",
+        )
+        rows = (
+            (skill("dispatching-parallel-agents"), "Scoped checks per writer"),
+            (skill("writing-plans"), "Named mutations"),
+            (skill("code-review-patterns"), "Missed entry points"),
+            (skill("subagent-driven-development"), "reversible ambiguity"),
+            (skill("test-driven-development"), "write none"),
+            (skill("project-scaffolding"), "one per variant"),
+            (skill("config-security-audit"), "PERM-5"),
+            (create_pr, "left unstaged"),
+            (command("j-explain"), "headless browser"),
+        )
+        for paths, phrase in rows:
+            self._assert_flat_contains(paths, phrase)
+
     def test_ui_guidance_is_scoped_and_diagrams_accessible(self):
         def frontend(name):
             return tuple(

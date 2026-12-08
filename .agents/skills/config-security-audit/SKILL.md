@@ -40,6 +40,7 @@ Track each as PASS / WARN / FAIL. Report actual values (redacted) on failure. Ex
 | PERM-2 | Agent `tools:` fields grant only what the role needs: flag write/exec tools on read-only reviewer/audit agents |
 | PERM-3 | Hook allow-lists and `.codex/rules/default.rules` do not auto-approve destructive ops (`rm -rf`, force-push, curl-to-shell) |
 | PERM-4 | No hook or command runs `eval` or pipes remote content straight to a shell |
+| PERM-5 | A deny or ask rule written as `Write(path)`, `Grep(path)`, or `Glob(path)` matches nothing: rewrite it as an `Edit(path)` or `Read(path)` rule |
 
 ### C. Prompt-injection vectors (WARN/FAIL)
 
