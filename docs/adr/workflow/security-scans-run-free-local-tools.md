@@ -56,7 +56,7 @@ internal use only, so they are never vendored into the KB.
 
 ## Enforcement
 - Owner: `.claude/commands/j-security.md` and mirrors, `references/security/scanner-run-playbook.md`, `macos_setup/brew.py`
-- Pinned by: `tests/test_brew.py::InstallPackagesTests::test_installs_security_scanners_from_core`, `tests/test_agent_config.py::test_j_security_keeps_scans_local`
+- Pinned by: `tests/test_brew.py::InstallPackagesTests::test_installs_security_scanners_from_core`, `tests/test_agent_config.py::AgentConfigArchitectureTests::test_j_security_keeps_scans_local`
 
 ## Reversal Conditions
 - The owner accepts a paid or hosted reviewer.
