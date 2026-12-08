@@ -1296,6 +1296,18 @@ class AgentConfigArchitectureTests(unittest.TestCase):
                 ):
                     self.assertIn(phrase, body)
 
+    def test_diff_review_dispatches_the_conventions_reviewer(self):
+        """Every diff review runs the conventions perspective, and no copy counts its reviewers."""
+        for path in DIFF_REVIEW_DISPATCHERS:
+            body = _flat(path)
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn("`conventions-reviewer`", body)
+                self.assertIn("every agent in the table below", body)
+                self.assertNotIn("six agents", body)
+                self.assertNotIn("six dispatched agents", body)
+                if ".agents" in path.parts:
+                    self.assertIn("max_concurrent_threads_per_session", body)
+
     def test_plan_boundaries_close_with_the_diff_review(self):
         """One close per boundary: the diff review runs, then its Step 7 opens the PR."""
         for path in (
