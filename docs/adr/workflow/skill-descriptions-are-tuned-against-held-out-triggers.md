@@ -63,7 +63,7 @@ should-fire count, read from that baseline's trigger rows; no command prints it 
 | Adopt on any gain | A one-run difference is noise at three runs per model | 2026-11-23 |
 | Change the shared `.agents` descriptions | Codex holds them to 64 characters | 2026-11-23 |
 | Add a `when_to_use` field | A second field for the job `description` already does | 2026-11-23 |
-| Tune commands | Commands are typed, not chosen from the listing | 2026-11-23 |
+| Tune commands for recall | Commands are typed, not chosen from the listing. Their descriptions are instead length-limited by [the listing ADR](../context-efficiency/skill-listing-stays-under-the-default-budget.md), and a shortened one ships only when its `existing-should` and `near-fires` criteria show no regression | 2026-11-23 |
 | Mechanize the neighbour call | The call rests on a kept trace that shows which skill took the request, and counts alone cannot show that. The tool prints the neighbour lines and the owner decides | 2026-11-23 |
 
 ## Enforcement
@@ -77,4 +77,5 @@ should-fire count, read from that baseline's trigger rows; no command prints it 
 
 ## Related
 - [KB evals run on a staged plugin](kb-evals-run-on-a-staged-plugin.md)
+- [The skill listing stays under the default budget](../context-efficiency/skill-listing-stays-under-the-default-budget.md)
 - [evals/README.md](../../../evals/README.md)

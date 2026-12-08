@@ -1,6 +1,6 @@
 ---
 name: j-frontend
-description: "Frontend consultation: frameworks, design systems, and web patterns. Use when building with React, Next.js, Svelte, Tailwind, or solving frontend challenges. Do NOT use for backend API design (use /j-system-design instead)."
+description: "Frontend consultation: frameworks, design systems, web patterns. Use when building with React, Next.js, Svelte, or Tailwind, or solving a frontend problem."
 argument-hint: "<question-or-task>"
 effort: medium
 ---

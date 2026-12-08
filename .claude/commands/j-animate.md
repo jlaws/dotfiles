@@ -1,6 +1,6 @@
 ---
 name: j-animate
-description: "Write and render a math or concept animation with Manim (ManimGL or Manim Community): a scene file, a low-quality draft checked from extracted frames, then the final video. Use when you want an animated explanation of a formula, algorithm, or concept as a video file. Do NOT use for web UI animation (use /j-frontend) or a static or interactive HTML explainer (use /j-explain)."
+description: "Write and render a math or concept animation with Manim: scene file, draft frames, final video. Use when you want an animated explanation of a formula, algorithm, or concept."
 argument-hint: "<concept to animate, or a scene file to render; default: ask>"
 ---
 

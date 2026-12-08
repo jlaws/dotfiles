@@ -287,6 +287,14 @@ ALWAYS_LOADED_CEILINGS = {
     REPO / ".gemini" / "GEMINI.md": 12500,
 }
 
+# Model-invocable `.claude` skill and command names and descriptions share Claude Code's listing
+# budget, 1% of the context window. For a 200,000-token window that is 2,000 tokens, about 8,000
+# chars at 4 chars/token; the 1,000-char gap covers the eval sandbox's `kb:` prefix and separators.
+# Bump deliberately (docs/adr/context-efficiency/skill-listing-stays-under-the-default-budget.md).
+SKILL_LISTING_CEILING_CHARS = 7000
+# A user-only command: its description stays out of the listing.
+USER_ONLY_FLAG = re.compile(r"(?m)^disable-model-invocation:\s*true\s*$")
+
 # A versioned model ID in a delegation ladder. The vendor word may be followed by up to two lowercase
 # segments before the version, so this catches `claude-opus-5` and `claude-haiku-4-5` as well as
 # `gpt-6-astra`; matching only `vendor` + digit would miss every current Claude ID. A digit is
@@ -617,6 +625,26 @@ def description(path: Path) -> str:
     if match is None:
         raise AssertionError(f"missing description: {path}")
     return match.group(1)
+
+
+def listing_entries(claude_root: Path) -> list[tuple[str, str]]:
+    """(name, description) for every model-invocable skill and command under a `.claude` root.
+
+    Every `skills/*/SKILL.md` counts; a `commands/*.md` counts unless its frontmatter sets
+    `disable-model-invocation: true`. Only the frontmatter is read, so flag text in a body is inert.
+    """
+    paths = sorted(claude_root.glob("skills/*/SKILL.md")) + sorted(
+        claude_root.glob("commands/*.md")
+    )
+    entries = []
+    for path in paths:
+        block = frontmatter_block(path)
+        if path.parent.name == "commands" and USER_ONLY_FLAG.search(block):
+            continue
+        name = path.parent.name if path.name == "SKILL.md" else path.stem
+        match = FRONTMATTER_DESCRIPTION.search(block)
+        entries.append((name, match.group(1) if match else ""))
+    return entries
 
 
 # Consult commands list their agent's reference index beside optional delegation
@@ -991,6 +1019,54 @@ class AgentConfigArchitectureTests(unittest.TestCase):
                     f"{path.relative_to(REPO)} is {actual} bytes, over its {ceiling}-byte ceiling. "
                     "Cut something, or raise the ceiling deliberately and say why in the commit.",
                 )
+
+    def test_claude_skill_listing_fits_the_default_budget(self):
+        """Owner: docs/adr/context-efficiency/skill-listing-stays-under-the-default-budget.md.
+
+        Names and descriptions of model-invocable skills and commands share one listing budget;
+        past it, Claude Code cuts descriptions short and triggering degrades.
+        """
+        entries = listing_entries(REPO / ".claude")
+        self.assertGreater(len(entries), 0, "no listing entries found; the check is vacuous")
+        names = [name for name, _ in entries]
+        self.assertNotIn("j-tdd", names)
+        total = sum(len(name) + len(text) for name, text in entries)
+        largest = sorted(entries, key=lambda e: len(e[0]) + len(e[1]), reverse=True)[:5]
+        detail = ", ".join(f"{name}={len(name) + len(text)}" for name, text in largest)
+        self.assertLessEqual(
+            total,
+            SKILL_LISTING_CEILING_CHARS,
+            f"skill listing is {total} chars, over its {SKILL_LISTING_CEILING_CHARS}-char "
+            f"ceiling. Largest: {detail}. Shorten a description through the trim gate, or raise "
+            "the ceiling deliberately.",
+        )
+
+    def test_listing_entries_skip_user_only_commands(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "skills" / "sk").mkdir(parents=True)
+            (root / "commands").mkdir()
+            (root / "skills" / "sk" / "SKILL.md").write_text(
+                '---\nname: sk\ndescription: "abcd"\n---\nbody\n'
+            )
+            commands = root / "commands"
+            (commands / "plain.md").write_text('---\ndescription: "efghij"\n---\nbody\n')
+            (commands / "flagged.md").write_text(
+                '---\ndescription: "zzzzzzzzzz"\ndisable-model-invocation: true\n---\nbody\n'
+            )
+            (commands / "inbody.md").write_text(
+                '---\ndescription: "kl"\n---\ndisable-model-invocation: true\n'
+            )
+            (commands / "off.md").write_text(
+                '---\ndescription: "mno"\ndisable-model-invocation: false\n---\nbody\n'
+            )
+            entries = listing_entries(root)
+        self.assertEqual(
+            sorted(entries),
+            [("inbody", "kl"), ("off", "mno"), ("plain", "efghij"), ("sk", "abcd")],
+        )
+        # names count: 2+4 + 3+3 + 5+6 + 6+2 = 31
+        self.assertEqual(sum(len(n) + len(d) for n, d in entries), 31)
 
     def test_byte_ceiling_never_reaches_the_safety_lines(self):
         """The ceiling tells a future editor to cut something. These are not cuttable: each prevents
@@ -3050,10 +3126,9 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         them set `disable-model-invocation: true`. The set comes from observed invocations recorded
         in docs/adr/workflow/side-effect-commands-are-user-invoked.md: flagging a command that a
         skill chains to would break that flow."""
-        flag = re.compile(r"(?m)^disable-model-invocation:\s*true\s*$")
         commands = sorted((REPO / ".claude" / "commands").glob("*.md"))
         self.assertTrue(commands, "no Claude commands found; the check is vacuous")
-        flagged = {path.stem for path in commands if flag.search(frontmatter_block(path))}
+        flagged = {path.stem for path in commands if USER_ONLY_FLAG.search(frontmatter_block(path))}
         self.assertEqual(flagged, USER_ONLY_COMMANDS)
 
     def test_codex_user_only_commands_disable_implicit_invocation(self):
