@@ -106,6 +106,15 @@
     "baseRef": "head"
   },
   "enabledPlugins": {
+    "pyright-lsp@claude-plugins-official": true,
+    "typescript-lsp@claude-plugins-official": true,
+    "rust-analyzer-lsp@claude-plugins-official": true,
+    "gopls-lsp@claude-plugins-official": true,
+    "lua-lsp@claude-plugins-official": true,
+    "swift-lsp@claude-plugins-official": true,
+    "cc-plugin-plugin-authoring@builtin": false,
+    "cc-plugin-agents-md@builtin": false,
+    "cc-plugin-promos@builtin": false,
     "legal@synced": false,
     "engineering@synced": false,
     "product-management@synced": false,
