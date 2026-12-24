@@ -1,4 +1,6 @@
 {
+  "syncClaudeAiSkills": false,
+  "skillListingBudgetFraction": 0.03,
   "env": {
     "ENABLE_TOOL_SEARCH": "true",
     "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
@@ -103,6 +105,13 @@
   "worktree": {
     "baseRef": "head"
   },
+  "enabledPlugins": {
+    "legal@synced": false,
+    "engineering@synced": false,
+    "product-management@synced": false,
+    "productivity@synced": false,
+    "cowork-plugin-management@synced": false
+  },
   "outputStyle": "Concise",
   "sandbox": {
     "enabled": false,
@@ -111,6 +120,15 @@
     "network": {
       "allowUnixSockets": [],
       "allowLocalBinding": true
+    }
+  },
+  "feedbackDrafts": "off",
+  "modelSettings": {
+    "claude-opus-5-6": {
+      "effortLevel": "medium"
+    },
+    "claude-fable-5-2": {
+      "effortLevel": "high"
     }
   },
   "promptSuggestionEnabled": false,
@@ -122,10 +140,10 @@
       }
     }
   },
-  "remoteControlAtStartup": true,
   "autoDreamEnabled": true,
-  "agentPushNotifEnabled": true,
   "skipWorkflowUsageWarning": true,
-  "syncClaudeAiSkills": false,
-  "feedbackDrafts": "off"
+  "remoteControlAtStartup": true,
+  "inputNeededNotifEnabled": true,
+  "agentPushNotifEnabled": true,
+  "enableArtifact": false
 }
