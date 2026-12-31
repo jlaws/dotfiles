@@ -242,9 +242,11 @@ Re-running setup updates skills, commands, and agents. It merges repo-owned sett
 
 The `.claude/` directory is self-contained with `/j-*` commands, specialist agents, skills, and references.
 
-Commands run on the session model. Subagents run on `opus` or lower whatever that model is: each
-agent definition pins a tier, and `CLAUDE_CODE_SUBAGENT_MODEL` in `.claude/settings.json` sets `opus`
-for `general-purpose`. Use `sonnet` for mechanical work that tests verify and `haiku` for lookups.
+Commands run on the session model. Subagents are meant to run on `opus` or lower: each agent
+definition pins a tier, and `CLAUDE_CODE_SUBAGENT_MODEL` in `.claude/settings.json` sets `opus` for
+`general-purpose` and any agent with no `model`. The variable does not reach `Explore` or `Plan`,
+which need `model` on the call, and a fork always runs on its parent's model. Use `sonnet` for
+mechanical work that tests verify and `haiku` for lookups.
 
 #### Evals
 

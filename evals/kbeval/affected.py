@@ -13,6 +13,8 @@ from typing import Dict, List, NamedTuple, Optional, Tuple
 from evals.kbeval import cases as kcases
 from evals.kbeval.orchestrate import VANILLA_SAMPLE
 
+# Measured before six agents moved from sonnet to opus (docs/adr/workflow/
+# subagents-run-below-the-orchestrator.md); the workflows figure may now read low.
 SMOKE_USD = {"triggers": 0.07, "effects": 0.29, "workflows": 1.00}
 VANILLA_EFFECT_USD = 0.19
 EVERYTHING = (".claude/CLAUDE.md", "evals/harness.json", "evals/kbeval/stage.py")

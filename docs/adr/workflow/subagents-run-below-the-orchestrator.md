@@ -15,9 +15,12 @@ Sessions here run on Fable. A subagent resolves its model in this order: the per
 - `general-purpose` sets no model, so it runs on the parent's.
 - `Plan` inherits the parent's model, and the variable alone does not change it.
 - `Explore` under a Fable parent runs on Opus with a subscription, a Console account, or a gateway
-  reached through `ANTHROPIC_BASE_URL`. On Bedrock, Vertex, and Foundry it stays on Fable. The
-  variable alone does not change it either.
-- A fork runs on the parent's model and takes no override.
+  reached through `ANTHROPIC_BASE_URL`. On Bedrock, Google Cloud's Agent Platform, Foundry, Claude
+  Platform on AWS, and a Claude apps gateway it stays on Fable. The variable alone does not change
+  it either.
+- A fork runs on its parent conversation's model and takes no override.
+- A nested subagent with no model of its own takes the variable when it is set, and otherwise its
+  spawner's model.
 - `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` ignores every definition's `model` and blocks a per-call one.
 
 So under a Fable session every unpinned implementer, reviewer, and fix subagent ran on Fable. The
@@ -44,6 +47,8 @@ Every agent in `.claude/agents/` pins `opus`, except `create-pr`, which stays on
 commits, pushes, and opens a pull request. `.claude/settings.json` sets
 `CLAUDE_CODE_SUBAGENT_MODEL=opus`, which catches `general-purpose` and any agent that declares no
 model. The orchestrator passes `model` to `Explore` and `Plan`, and prefers a named agent to a fork.
+The ladder is owned by `.claude/skills/dispatching-parallel-agents/SKILL.md`, Model Tiers;
+`.claude/CLAUDE.md` holds one line and the pointer.
 
 Commands are unchanged: they inherit the session model
 ([Commands inherit the session model](commands-inherit-the-session-model.md)).
@@ -51,7 +56,7 @@ Commands are unchanged: they inherit the session model
 ## Rationale
 
 The variable sits third in the model order, so it fills only the gap: a definition's tier and a
-per-call tier both still win. That makes opus the floor for the unpinned case without flattening the
+per-call tier both still win. That makes opus the default for the unpinned case without flattening the
 ladder. Pinning the agents rather than leaving them on `inherit` keeps their tier the same whatever
 model the session runs.
 
@@ -62,7 +67,9 @@ so a dispatch has one answer.
 `frontend-engineer`, `language-specialist`, `test-writer`) cost more per run than they did on
 `sonnet`; the cost was not measured. The workflow smoke estimate in `evals/kbeval/affected.py`
 (`SMOKE_USD`) was measured at the old tiers and is not re-measured here. A session on `sonnet` now
-dispatches subagents a tier above itself. `Explore`, `Plan`, and forks are covered by prose only.
+dispatches subagents a tier above itself, and so does a `sonnet` or `haiku` subagent that spawns
+`general-purpose` without a `model`. `Explore`, `Plan`, and forks are covered by prose only. Nothing
+reports which model a subagent ran on, so a dispatch that lands on Fable is not detected at runtime.
 
 ## Ruled Out
 
@@ -75,15 +82,18 @@ dispatches subagents a tier above itself. `Explore`, `Plan`, and forks are cover
 | Prose only, no variable | A dispatch that omits `model` runs on Fable with no error | 2026-12-31 |
 
 ## Enforcement
-- Owner: `.claude/CLAUDE.md` (Delegation), `.claude/settings.json` (`env`), `.claude/agents/*.md` frontmatter
-- Pinned by: `tests/test_agent_config.py::AgentConfigArchitectureTests::test_unpinned_claude_subagents_default_to_opus`, `::test_no_claude_agent_runs_at_the_orchestrator_tier`, and `::test_plan_surfaces_name_the_subagent_tiers`. The per-call `model` for `Explore` and `Plan`, and the preference for a named agent over a fork: nothing, convention only (`.claude/skills/dispatching-parallel-agents/SKILL.md`, Model Tiers)
+- Owner: `.claude/skills/dispatching-parallel-agents/SKILL.md` (Model Tiers), `.claude/settings.json` (`env`), `.claude/agents/*.md` frontmatter
+- Pinned by: `tests/test_agent_config.py::AgentConfigArchitectureTests::test_unpinned_claude_subagents_default_to_opus`, `::test_no_claude_agent_runs_at_the_orchestrator_tier`, and `::test_tier_ladder_keeps_its_owner_and_its_order`. The per-call `model` for `Explore` and `Plan`, and the preference for a named agent over a fork: nothing, convention only (`.claude/skills/dispatching-parallel-agents/SKILL.md`, Model Tiers)
+- Not pinned: which of `opus`, `sonnet`, or `haiku` each agent uses; a move between them passes. A
+  `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` set in a machine's own `~/.claude/settings.json` survives sync,
+  because the merge keeps keys the repo does not ship
 
 ## Reversal Conditions
 
 - Claude Code applies `CLAUDE_CODE_SUBAGENT_MODEL` to `Explore`, `Plan`, and forks without the force
   flag. The prose rules for them then have nothing left to do.
 - Measured retries show opus subagents costing more per completed task than Fable ones on the work
-  this knowledge base dispatches.
+  this knowledge base dispatches. No such measurement exists today; it would have to be built.
 - Opus stops being the tier below the session model.
 
 ## Related
