@@ -10,6 +10,8 @@ which states the choice and logs it. Load `executing-plans` for inline batches o
 `subagent-driven-development` for a fresh subagent per task, then follow that skill exactly
 (maintain the plan's living-document ledger, verify each step, stop and ask on blockers).
 
+Implementer, reviewer, and fix subagents run on `opus` unless `subagent-driven-development`, Model Selection, names a lower tier; none runs on `fable`.
+
 Do the bare minimum the plan requires, no more: build no feature, capability, or option it did not ask for (`~/.claude/references/workflow/completeness-principle.md`, Where Thoroughness Stops).
 
 Run without pausing between batches, tasks, phases, or PRs. Stop only for a blocking question (`executing-plans`, When to Stop and Ask) or where `executing-plans` Merge and Continue says to.

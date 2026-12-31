@@ -242,6 +242,12 @@ Re-running setup updates skills, commands, and agents. It merges repo-owned sett
 
 The `.claude/` directory is self-contained with `/j-*` commands, specialist agents, skills, and references.
 
+Commands run on the session model. Subagents are meant to run on `opus` or lower: each agent
+definition pins a tier, and `CLAUDE_CODE_SUBAGENT_MODEL` in `.claude/settings.json` sets `opus` for
+`general-purpose` and any agent with no `model`. The variable does not reach `Explore` or `Plan`,
+which need `model` on the call, and a fork always runs on its parent's model. Use `sonnet` for
+mechanical work that tests verify and `haiku` for lookups.
+
 #### Evals
 
 `evals/` holds behavioral evals for the Claude tree, run through `claude plugin eval` on a staged copy of the tree. Every skill, command, and agent has trigger or effect cases, and baselines are under `evals/baselines/`. The runs bill an API key. See [`evals/README.md`](evals/README.md).
@@ -290,8 +296,8 @@ The `.codex/` directory contains Codex-native agents and command rules, configur
 which Codex discovers directly. For example, invoke `$cmd-j-plan` in Codex. Deprecated
 `/prompts:j-*` copies are no longer shipped and are removed by sync.
 
-The parent uses `gpt-6.2-astra` at `medium` effort, with `xhigh` in plan mode. Subagents default to
-`gpt-6.2-sol` at `medium` effort for routine work. Use `gpt-6.2-astra` at `high` for demanding
+The parent uses `gpt-6.3-astra` at `medium` effort, with `xhigh` in plan mode. Subagents default to
+`gpt-6.2-sol` at `medium` effort for routine work. Use `gpt-6.3-astra` at `high` for demanding
 planning, architecture, or diagnosis, `gpt-6.1-terra` at `medium` for visual work, and `gpt-6-luna`
 at `low` for repeatable tasks with clear checks. Selection follows the assigned task rather than
 the role. Native role files omit both model and effort so these defaults and task overrides apply.

@@ -2,7 +2,7 @@
 status: accepted
 topic: workflow
 created: 2026-10-02
-updated: 2026-12-08
+updated: 2026-12-31
 ---
 # Commands inherit the session model
 
@@ -42,8 +42,8 @@ tiers cost no cache, per the effort rule above.
 **Gained**: invoking a command mid-session forces no cache miss. The session alone picks the
 parent's model. `references/workflow/skill-authoring.md` and the commands agree.
 **Accepted**: commands that were pinned to `sonnet` for unattended work now run on the session
-model. To route them cheaper, start the session with `claude --model sonnet`, or delegate the bulk
-to a sonnet-pinned agent. Commands that were pinned to `opus` for design work run on whatever the
+model. To route them cheaper, start the session with `claude --model sonnet`, or dispatch the bulk
+with `model: sonnet` on the call. Commands that were pinned to `opus` for design work run on whatever the
 session uses, including Sonnet. Commands that were pinned to `high` or `xhigh` (design, debugging,
 review, and audit commands) now run at the session's effort; raise it for the session with `/effort`
 when a task needs more. That includes the inline passes of `j-security` and `j-kb-audit`; the security
@@ -69,3 +69,4 @@ mode's report now carries a `Scanned:` coverage line and a BLOCKED verdict so a 
 
 ## Related
 - [Merge agent configs during setup](merge-agent-configs-during-setup.md)
+- [Subagents run below the orchestrator](subagents-run-below-the-orchestrator.md)

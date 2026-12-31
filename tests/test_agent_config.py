@@ -307,7 +307,7 @@ PINNED_MODEL = re.compile(
 # The user chose these exact Codex models. Keep the exception narrow: a dated variant or another
 # generation must still fail the stale-model guard, as must any name in another tool's ladder.
 CODEX_SELECTED_MODELS = re.compile(
-    r"(?<![\w.-])(?:gpt-6\.2-(?:astra|sol)|gpt-6\.1-terra|gpt-6-luna)(?![\w.-])"
+    r"(?<![\w.-])(?:gpt-6\.3-astra|gpt-6\.2-sol|gpt-6\.1-terra|gpt-6-luna)(?![\w.-])"
 )
 GEMINI_SELECTED_MODELS = re.compile(
     r"(?<![\w.-])(?:"
@@ -1299,16 +1299,17 @@ class AgentConfigArchitectureTests(unittest.TestCase):
                 self.assertNotIn(retired, text)
 
     def test_codex_model_allowlist_matches_only_exact_selected_names(self):
-        for name in ("gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"):
+        for name in ("gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"):
             with self.subTest(name=name):
                 self.assertEqual(CODEX_SELECTED_MODELS.sub("", f"`{name}`"), "``")
         for name in (
             "gpt-6-sol",
             "gpt-6.1-sol",
             "gpt-6-astra",
+            "gpt-6.2-astra",
             "gpt-5.6-sol",
             "gpt-6.2-sol-2026-09-28",
-            "gpt-6.2-astra-pro",
+            "gpt-6.3-astra-pro",
         ):
             with self.subTest(name=name):
                 self.assertIsNotNone(PINNED_MODEL.search(CODEX_SELECTED_MODELS.sub("", name)))
@@ -1317,7 +1318,7 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         guidance = (REPO / ".codex" / "AGENTS.md").read_text()
         for model, effort in (
             ("gpt-6.2-sol", "medium"),
-            ("gpt-6.2-astra", "high"),
+            ("gpt-6.3-astra", "high"),
             ("gpt-6.1-terra", "medium"),
             ("gpt-6-luna", "low"),
         ):
@@ -2189,7 +2190,7 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         config = (REPO / ".codex" / "config.toml").read_text()
         root = config.split("[agents]", 1)[0]
         for setting in (
-            'model = "gpt-6.2-astra"',
+            'model = "gpt-6.3-astra"',
             'model_reasoning_effort = "medium"',
             'plan_mode_reasoning_effort = "xhigh"',
         ):
@@ -3139,6 +3140,59 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         self.assertTrue(agents, "no Claude agents found; the check is vacuous")
         offenders = [path.name for path in agents if memory.search(frontmatter_block(path))]
         self.assertEqual(offenders, [], f"agents set memory: {offenders}")
+
+    def test_unpinned_claude_subagents_default_to_opus(self):
+        """`general-purpose` and any agent with no `model` take the parent's model, which is Fable
+        under a Fable session; the variable makes that opus. FORCE would ignore every agent's own
+        `model` and block a per-call one, flattening the ladder (docs/adr/workflow/
+        subagents-run-below-the-orchestrator.md)."""
+        settings = (REPO / ".claude" / "settings.json").read_text(encoding="utf-8")
+        env = json.loads(settings)["env"]
+        self.assertEqual(env.get("CLAUDE_CODE_SUBAGENT_MODEL"), "opus")
+        self.assertNotIn("CLAUDE_CODE_SUBAGENT_MODEL_FORCE", env)
+
+    def test_no_claude_agent_runs_at_the_orchestrator_tier(self):
+        """Every agent pins one tier below the orchestrator. An allowlist, so a quoted `"fable"`,
+        `inherit` (the session's own tier), a missing `model`, and any tier a later generation adds
+        above opus all fail; `audit.py` accepts the first two as floating aliases."""
+        allowed = {"opus", "sonnet", "haiku"}
+        model = re.compile(r"(?m)^model:[ \t]*(.*)$")
+        agents = sorted((REPO / ".claude" / "agents").glob("*.md"))
+        self.assertTrue(agents, "no Claude agents found; the check is vacuous")
+        for path in agents:
+            values = [
+                value.split("#")[0].strip().strip("\"'")
+                for value in model.findall(frontmatter_block(path))
+            ]
+            with self.subTest(agent=path.name):
+                self.assertEqual(len(values), 1, f"{path.name}: expected one `model:` line")
+                self.assertIn(values[0], allowed, f"{path.name}: tier {values[0]!r}")
+
+    def test_tier_ladder_keeps_its_owner_and_its_order(self):
+        """The ladder is prose, so a rewrite can drop or invert it with every other check green.
+        Pin the tier cells of the two tables, the heading the pointers cite, and the per-call
+        override for the built-in types the variable does not reach. Not the sentences around them."""
+        claude = REPO / ".claude"
+        tier_cell = re.compile(r"\|\s*`(\w+)`\s*(?=\|)")
+        for path, heading in (
+            (claude / "skills" / "dispatching-parallel-agents" / "SKILL.md", "## Model Tiers"),
+            (claude / "skills" / "subagent-driven-development" / "SKILL.md", "## Model Selection"),
+        ):
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn(f"\n{heading}\n", text)
+                self.assertEqual(
+                    tier_cell.findall(_section(text, heading)), ["opus", "sonnet", "haiku"]
+                )
+        for path, required in (
+            (claude / "CLAUDE.md", ("never `fable`", "`dispatching-parallel-agents`, Model Tiers")),
+            (claude / "commands" / "j-plan.md", ("`model: opus`", "Model Tiers")),
+            (claude / "commands" / "j-execute-plan.md", ("run on `opus`", "none runs on `fable`")),
+        ):
+            text = _flat(path)
+            for phrase in required:
+                with self.subTest(path=path.relative_to(REPO), phrase=phrase):
+                    self.assertIn(phrase, text)
 
     def test_side_effect_commands_nothing_invokes_are_user_only(self):
         """Exactly the commands that nothing invokes and that only make sense when the owner types

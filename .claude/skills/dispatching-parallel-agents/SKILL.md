@@ -35,6 +35,24 @@ Each brief must be:
 
 Hand large inputs over as files (see `subagent-driven-development` handoffs), not inline text.
 
+## Model Tiers
+
+The session orchestrates; subagents run on `opus` or lower. Work beyond opus returns to the session
+instead of going to a `fable` subagent.
+
+| Tier | Use for |
+|------|---------|
+| `opus` | The default: implementation, review, research, fixes |
+| `sonnet` | Mechanical work on one or two files with a complete spec that a test or check verifies |
+| `haiku` | Lookups, inventories, bulk mechanical sweeps |
+
+How each agent type gets its tier:
+
+- **Named agents** carry a tier in their definition. Pass `model` only to step down for a narrow task.
+- **`general-purpose`** runs on `CLAUDE_CODE_SUBAGENT_MODEL` (`opus` in `settings.json`) when the call passes no `model`. From a `sonnet` or `haiku` subagent that is a step up, so pass the lower tier there.
+- **`Explore` and `Plan`** do not take that variable. Pass `model` on each call.
+- **A fork** always runs on its parent conversation's model and takes no override. Use one only when the task needs this conversation's history.
+
 ## Workspace Selection
 
 Say where each agent works, in its brief. The caller's working tree is almost always right: it is the

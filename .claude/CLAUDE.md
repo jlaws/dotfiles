@@ -67,9 +67,10 @@ Delegate work that is genuinely independent and big enough to be worth its own c
 multi-file investigation, or several unrelated tracks at once. Work you could finish in a handful of
 tool calls costs more to delegate than to do.
 
-- Pick the tier with the lowest cost per completed task, not per token: a cheap tier that fails pays
-  twice. Without data, take the cheapest tier whose output a test or check verifies. Use a floating
-  alias (`opus`, `sonnet`, `haiku`, `fable`) rather than a pinned model ID so it survives a model
+- The session orchestrates; subagents run on `opus` or lower, never `fable`. The tier ladder, and how
+  each agent type gets its tier, are in `dispatching-parallel-agents`, Model Tiers.
+- Judge a tier by cost per completed task, not per token: a cheap tier that fails pays twice. Use a
+  floating alias (`opus`, `sonnet`, `haiku`) rather than a pinned model ID so it survives a model
   generation.
 - One capable subagent beats several redundant ones. Keep spawn counts low.
 - Max spawn depth is 3: parent, subagent, two more tiers.

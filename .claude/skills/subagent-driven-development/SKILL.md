@@ -68,15 +68,17 @@ No helper scripts required; `git diff` + a scratch file is the whole mechanism.
 
 ## Model Selection
 
-Follow the active environment's delegation policy first (for example, task-based routing where routine work and final reviews do not automatically escalate to the top tier). When the environment defines no tool-specific policy, fall back to this table:
+Judge the tier by cost per completed task: a cheaper tier that fails also pays for the retry. The
+ladder, and which agent types need `model` on the call, are in `dispatching-parallel-agents`, Model
+Tiers; this table applies them to plan tasks. The first row is the default, and a later row that
+matches the task overrides it.
 
-Always specify the model explicitly when dispatching, and judge the tier by cost per completed task: a cheaper tier that fails also pays for the retry.
-
-| Task complexity | Model tier |
-|-----------------|-----------|
-| Mechanical, 1-2 files, complete spec, tests check the result | cheap/fast |
-| Multi-file integration, routine review | standard |
-| Architecture, ambiguous, complex diagnosis | most capable |
+| Task | Tier |
+|------|------|
+| Any implementer, task reviewer, or fix subagent not matched below | `opus` |
+| Mechanical, 1-2 files, complete spec, tests check the result | `sonnet` |
+| Lookups, inventories, bulk mechanical sweeps | `haiku` |
+| Architecture, ambiguous spec, complex diagnosis | The orchestrator settles it in the brief, then dispatches `opus` |
 
 ## Progress Ledger
 
@@ -99,7 +101,7 @@ Maintain the same living-document sections as `executing-plans`, in the plan fil
 ## Red Flags
 
 - Pasting the full plan or a large diff into a dispatch prompt (use files)
-- Dispatching without specifying the model
+- Dispatching on a tier the Model Selection table does not give the task
 - Skipping the reviewer, or only getting one of the two verdicts
 - Softening the reviewer prompt to avoid findings
 - Marking a task done with Critical/Important findings unresolved
