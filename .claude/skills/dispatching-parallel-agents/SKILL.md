@@ -35,6 +35,15 @@ Each brief must be:
 
 Hand large inputs over as files (see `subagent-driven-development` handoffs), not inline text.
 
+## Model Tiers
+
+The policy is `~/.claude/CLAUDE.md`, Delegation. How each agent type gets its tier:
+
+- **Named agents** carry a tier in their definition. Pass `model` only to step down for a narrow task.
+- **`general-purpose`** runs on `CLAUDE_CODE_SUBAGENT_MODEL` (`opus` in `settings.json`) when the call passes no `model`.
+- **`Explore` and `Plan`** do not take that variable. Pass `model` on each call.
+- **A fork** always runs on the session model and takes no override. Use one only when the task needs this conversation's history.
+
 ## Workspace Selection
 
 Say where each agent works, in its brief. The caller's working tree is almost always right: it is the

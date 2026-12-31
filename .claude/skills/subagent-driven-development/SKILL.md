@@ -68,15 +68,16 @@ No helper scripts required; `git diff` + a scratch file is the whole mechanism.
 
 ## Model Selection
 
-Follow the active environment's delegation policy first (for example, task-based routing where routine work and final reviews do not automatically escalate to the top tier). When the environment defines no tool-specific policy, fall back to this table:
+Pass `model` on every dispatch, and judge the tier by cost per completed task: a cheaper tier that
+fails also pays for the retry. The policy is `~/.claude/CLAUDE.md`, Delegation; this table applies
+it to plan tasks.
 
-Always specify the model explicitly when dispatching, and judge the tier by cost per completed task: a cheaper tier that fails also pays for the retry.
-
-| Task complexity | Model tier |
-|-----------------|-----------|
-| Mechanical, 1-2 files, complete spec, tests check the result | cheap/fast |
-| Multi-file integration, routine review | standard |
-| Architecture, ambiguous, complex diagnosis | most capable |
+| Task | Tier |
+|------|------|
+| Implementer, task reviewer, fix subagent | `opus` |
+| Mechanical, 1-2 files, complete spec, tests check the result | `sonnet` |
+| Lookups, inventories, bulk mechanical sweeps | `haiku` |
+| Architecture, ambiguous spec, complex diagnosis | The orchestrator settles it in the brief, then dispatches `opus` |
 
 ## Progress Ledger
 

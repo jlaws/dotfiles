@@ -2,7 +2,7 @@
 status: accepted
 topic: workflow
 created: 2026-10-02
-updated: 2026-12-08
+updated: 2026-12-31
 ---
 # Commands inherit the session model
 
@@ -69,3 +69,4 @@ mode's report now carries a `Scanned:` coverage line and a BLOCKED verdict so a 
 
 ## Related
 - [Merge agent configs during setup](merge-agent-configs-during-setup.md)
+- [Subagents run below the orchestrator](subagents-run-below-the-orchestrator.md)

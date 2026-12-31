@@ -3141,6 +3141,41 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         offenders = [path.name for path in agents if memory.search(frontmatter_block(path))]
         self.assertEqual(offenders, [], f"agents set memory: {offenders}")
 
+    def test_unpinned_claude_subagents_default_to_opus(self):
+        """`general-purpose` and any agent with no `model` take the parent's model, which is Fable
+        under a Fable session; the variable makes that opus. FORCE would ignore every agent's own
+        `model` and block a per-call one, flattening the ladder (docs/adr/workflow/
+        subagents-run-below-the-orchestrator.md)."""
+        env = json.loads((REPO / ".claude" / "settings.json").read_text())["env"]
+        self.assertEqual(env.get("CLAUDE_CODE_SUBAGENT_MODEL"), "opus")
+        self.assertNotIn("CLAUDE_CODE_SUBAGENT_MODEL_FORCE", env)
+
+    def test_no_claude_agent_runs_at_the_orchestrator_tier(self):
+        """`fable` names the orchestrator's tier and `inherit` resolves to it under a Fable
+        session, so either one has the session spawn its own tier."""
+        tier = re.compile(r"(?m)^model:\s*(?:fable|inherit)\b")
+        agents = sorted((REPO / ".claude" / "agents").glob("*.md"))
+        self.assertTrue(agents, "no Claude agents found; the check is vacuous")
+        offenders = [path.name for path in agents if tier.search(frontmatter_block(path))]
+        self.assertEqual(offenders, [], f"agents run at the orchestrator tier: {offenders}")
+
+    def test_plan_surfaces_name_the_subagent_tiers(self):
+        """The tier ladder is prose, so a rewrite can drop it without any check noticing. Pin the
+        aliases where plan work is dispatched, not the sentences around them."""
+        claude = REPO / ".claude"
+        for path, aliases in (
+            (
+                claude / "skills" / "subagent-driven-development" / "SKILL.md",
+                ("opus", "sonnet", "haiku"),
+            ),
+            (claude / "commands" / "j-plan.md", ("opus",)),
+            (claude / "commands" / "j-execute-plan.md", ("opus",)),
+        ):
+            text = path.read_text(encoding="utf-8")
+            for alias in aliases:
+                with self.subTest(path=path.relative_to(REPO), alias=alias):
+                    self.assertIn(f"`{alias}`", text)
+
     def test_side_effect_commands_nothing_invokes_are_user_only(self):
         """Exactly the commands that nothing invokes and that only make sense when the owner types
         them set `disable-model-invocation: true`. The set comes from observed invocations recorded

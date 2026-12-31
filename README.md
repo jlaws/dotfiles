@@ -242,6 +242,10 @@ Re-running setup updates skills, commands, and agents. It merges repo-owned sett
 
 The `.claude/` directory is self-contained with `/j-*` commands, specialist agents, skills, and references.
 
+Commands run on the session model. Subagents run on `opus` or lower whatever that model is: each
+agent definition pins a tier, and `CLAUDE_CODE_SUBAGENT_MODEL` in `.claude/settings.json` sets `opus`
+for `general-purpose`. Use `sonnet` for mechanical work that tests verify and `haiku` for lookups.
+
 #### Evals
 
 `evals/` holds behavioral evals for the Claude tree, run through `claude plugin eval` on a staged copy of the tree. Every skill, command, and agent has trigger or effect cases, and baselines are under `evals/baselines/`. The runs bill an API key. See [`evals/README.md`](evals/README.md).

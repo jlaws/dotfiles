@@ -151,7 +151,8 @@ most expensive form of this. Check commands against the skills they overlap.
 carried over from an older generation. Tier aliases (`opus`, `sonnet`, `haiku`, `fable`) float safely,
 as does `inherit`, which defers to the parent rather than naming a tier; full IDs like
 `claude-sonnet-4-5-20250929` do not. `AG-F8` enforces this for agents. `CM-F7` warns on any
-command that sets `model:`; commands inherit the session model.
+command that sets `model:`; commands inherit the session model. An agent on `fable` or `inherit` runs
+at the orchestrator's tier; flag it.
 
 **Unsourced numbers.** A percentage or multiplier reads as measured fact and the reader acts on it.
 Distinguish a claim ("tables are ~40% more efficient") from a threshold ("min 80% coverage") or a
