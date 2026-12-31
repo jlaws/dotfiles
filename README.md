@@ -290,8 +290,8 @@ The `.codex/` directory contains Codex-native agents and command rules, configur
 which Codex discovers directly. For example, invoke `$cmd-j-plan` in Codex. Deprecated
 `/prompts:j-*` copies are no longer shipped and are removed by sync.
 
-The parent uses `gpt-6.2-astra` at `medium` effort, with `xhigh` in plan mode. Subagents default to
-`gpt-6.2-sol` at `medium` effort for routine work. Use `gpt-6.2-astra` at `high` for demanding
+The parent uses `gpt-6.3-astra` at `medium` effort, with `xhigh` in plan mode. Subagents default to
+`gpt-6.2-sol` at `medium` effort for routine work. Use `gpt-6.3-astra` at `high` for demanding
 planning, architecture, or diagnosis, `gpt-6.1-terra` at `medium` for visual work, and `gpt-6-luna`
 at `low` for repeatable tasks with clear checks. Selection follows the assigned task rather than
 the role. Native role files omit both model and effort so these defaults and task overrides apply.

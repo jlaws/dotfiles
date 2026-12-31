@@ -140,7 +140,7 @@ When working in a git worktree:
 
 Choose the model by the assigned task, not the agent's role:
 - Default to `gpt-6.2-sol` with `medium` effort for exploration, implementation, tests, docs, routine diagnosis, reviews, and PR work.
-- Use `gpt-6.2-astra` with `high` effort for demanding work: creating or evaluating implementation plans, architecture decisions, or complex diagnosis with unresolved interactions across systems. State the task-specific reason when selecting Astra.
+- Use `gpt-6.3-astra` with `high` effort for demanding work: creating or evaluating implementation plans, architecture decisions, or complex diagnosis with unresolved interactions across systems. State the task-specific reason when selecting Astra.
 - Use `gpt-6.1-terra` with `medium` effort for visual analysis and computer use.
 - Use `gpt-6-luna` with `low` effort for bounded, predictable tasks.
 - Gathering facts for a plan and conducting a final review do not automatically qualify for Astra. This policy takes precedence over generic workflow model tiers.

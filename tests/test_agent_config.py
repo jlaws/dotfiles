@@ -307,7 +307,7 @@ PINNED_MODEL = re.compile(
 # The user chose these exact Codex models. Keep the exception narrow: a dated variant or another
 # generation must still fail the stale-model guard, as must any name in another tool's ladder.
 CODEX_SELECTED_MODELS = re.compile(
-    r"(?<![\w.-])(?:gpt-6\.2-(?:astra|sol)|gpt-6\.1-terra|gpt-6-luna)(?![\w.-])"
+    r"(?<![\w.-])(?:gpt-6\.3-astra|gpt-6\.2-sol|gpt-6\.1-terra|gpt-6-luna)(?![\w.-])"
 )
 GEMINI_SELECTED_MODELS = re.compile(
     r"(?<![\w.-])(?:"
@@ -1299,16 +1299,17 @@ class AgentConfigArchitectureTests(unittest.TestCase):
                 self.assertNotIn(retired, text)
 
     def test_codex_model_allowlist_matches_only_exact_selected_names(self):
-        for name in ("gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"):
+        for name in ("gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"):
             with self.subTest(name=name):
                 self.assertEqual(CODEX_SELECTED_MODELS.sub("", f"`{name}`"), "``")
         for name in (
             "gpt-6-sol",
             "gpt-6.1-sol",
             "gpt-6-astra",
+            "gpt-6.2-astra",
             "gpt-5.6-sol",
             "gpt-6.2-sol-2026-09-28",
-            "gpt-6.2-astra-pro",
+            "gpt-6.3-astra-pro",
         ):
             with self.subTest(name=name):
                 self.assertIsNotNone(PINNED_MODEL.search(CODEX_SELECTED_MODELS.sub("", name)))
@@ -1317,7 +1318,7 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         guidance = (REPO / ".codex" / "AGENTS.md").read_text()
         for model, effort in (
             ("gpt-6.2-sol", "medium"),
-            ("gpt-6.2-astra", "high"),
+            ("gpt-6.3-astra", "high"),
             ("gpt-6.1-terra", "medium"),
             ("gpt-6-luna", "low"),
         ):
@@ -2189,7 +2190,7 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         config = (REPO / ".codex" / "config.toml").read_text()
         root = config.split("[agents]", 1)[0]
         for setting in (
-            'model = "gpt-6.2-astra"',
+            'model = "gpt-6.3-astra"',
             'model_reasoning_effort = "medium"',
             'plan_mode_reasoning_effort = "xhigh"',
         ):
