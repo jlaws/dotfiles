@@ -40,7 +40,7 @@ read target in Step 1.
 
 Dispatch one `Explore` agent to build the packet every later agent receives. Everything downstream
 depends on it, so this does not run in parallel with Step 2. Every dispatch in Steps 1, 2, and 4 runs
-on `opus` or lower: named lenses carry their tier, and `Explore` takes `model: opus` on the call
+on `opus` or lower: named lenses carry their tier, and `Explore` or `Plan` takes `model: opus` on the call
 (`dispatching-parallel-agents`, Model Tiers).
 
 - **Build/test shape** - entry points, key modules, test runner and its exact invocation,

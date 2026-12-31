@@ -81,7 +81,7 @@ Search first, read second. Never bulk-read files speculatively.
 | 1 | Grep | you know the symbol or string |
 | 2 | Glob | you know the path shape but not the contents |
 | 3 | Read with `offset`/`limit` | you have located the file and need one range |
-| 4 | `Explore` | the naming convention itself is unknown, or you want judgement too |
+| 4 | `Explore`, with `model` on the call (`dispatching-parallel-agents`, Model Tiers) | the naming convention itself is unknown, or you want judgement too |
 
 Do not search with Bash. `find`, `grep`, and `rg` in a Bash call return unbounded output straight into
 context; the dedicated tools bound it. Bash search is for what the tools cannot do: `git grep` over

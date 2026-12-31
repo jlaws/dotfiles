@@ -67,12 +67,11 @@ Delegate work that is genuinely independent and big enough to be worth its own c
 multi-file investigation, or several unrelated tracks at once. Work you could finish in a handful of
 tool calls costs more to delegate than to do.
 
-- The session orchestrates; subagents run on `opus` or lower. Default to `opus`, use `sonnet` for
-  mechanical work a test or check verifies, and `haiku` for lookups and bulk sweeps. Do not dispatch
-  `fable`: work beyond opus returns to the session (`dispatching-parallel-agents`, Model Tiers).
+- The session orchestrates; subagents run on `opus` or lower, never `fable`. The tier ladder, and how
+  each agent type gets its tier, are in `dispatching-parallel-agents`, Model Tiers.
 - Judge a tier by cost per completed task, not per token: a cheap tier that fails pays twice. Use a
-  floating alias (`opus`, `sonnet`, `haiku`, `fable`) rather than a pinned model ID so it survives a
-  model generation.
+  floating alias (`opus`, `sonnet`, `haiku`) rather than a pinned model ID so it survives a model
+  generation.
 - One capable subagent beats several redundant ones. Keep spawn counts low.
 - Max spawn depth is 3: parent, subagent, two more tiers.
 - A subagent doing bulk mechanical work should not spawn further subagents. If it needs to, the task was
