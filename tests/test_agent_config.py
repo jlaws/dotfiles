@@ -3146,35 +3146,53 @@ class AgentConfigArchitectureTests(unittest.TestCase):
         under a Fable session; the variable makes that opus. FORCE would ignore every agent's own
         `model` and block a per-call one, flattening the ladder (docs/adr/workflow/
         subagents-run-below-the-orchestrator.md)."""
-        env = json.loads((REPO / ".claude" / "settings.json").read_text())["env"]
+        settings = (REPO / ".claude" / "settings.json").read_text(encoding="utf-8")
+        env = json.loads(settings)["env"]
         self.assertEqual(env.get("CLAUDE_CODE_SUBAGENT_MODEL"), "opus")
         self.assertNotIn("CLAUDE_CODE_SUBAGENT_MODEL_FORCE", env)
 
     def test_no_claude_agent_runs_at_the_orchestrator_tier(self):
-        """`fable` names the orchestrator's tier and `inherit` resolves to it under a Fable
-        session, so either one has the session spawn its own tier."""
-        tier = re.compile(r"(?m)^model:\s*(?:fable|inherit)\b")
+        """Every agent pins one tier below the orchestrator. An allowlist, so a quoted `"fable"`,
+        `inherit` (the session's own tier), a missing `model`, and any tier a later generation adds
+        above opus all fail; `audit.py` accepts the first two as floating aliases."""
+        allowed = {"opus", "sonnet", "haiku"}
+        model = re.compile(r"(?m)^model:[ \t]*(.*)$")
         agents = sorted((REPO / ".claude" / "agents").glob("*.md"))
         self.assertTrue(agents, "no Claude agents found; the check is vacuous")
-        offenders = [path.name for path in agents if tier.search(frontmatter_block(path))]
-        self.assertEqual(offenders, [], f"agents run at the orchestrator tier: {offenders}")
+        for path in agents:
+            values = [
+                value.split("#")[0].strip().strip("\"'")
+                for value in model.findall(frontmatter_block(path))
+            ]
+            with self.subTest(agent=path.name):
+                self.assertEqual(len(values), 1, f"{path.name}: expected one `model:` line")
+                self.assertIn(values[0], allowed, f"{path.name}: tier {values[0]!r}")
 
-    def test_plan_surfaces_name_the_subagent_tiers(self):
-        """The tier ladder is prose, so a rewrite can drop it without any check noticing. Pin the
-        aliases where plan work is dispatched, not the sentences around them."""
+    def test_tier_ladder_keeps_its_owner_and_its_order(self):
+        """The ladder is prose, so a rewrite can drop or invert it with every other check green.
+        Pin the tier cells of the two tables, the heading the pointers cite, and the per-call
+        override for the built-in types the variable does not reach. Not the sentences around them."""
         claude = REPO / ".claude"
-        for path, aliases in (
-            (
-                claude / "skills" / "subagent-driven-development" / "SKILL.md",
-                ("opus", "sonnet", "haiku"),
-            ),
-            (claude / "commands" / "j-plan.md", ("opus",)),
-            (claude / "commands" / "j-execute-plan.md", ("opus",)),
+        tier_cell = re.compile(r"\|\s*`(\w+)`\s*(?=\|)")
+        for path, heading in (
+            (claude / "skills" / "dispatching-parallel-agents" / "SKILL.md", "## Model Tiers"),
+            (claude / "skills" / "subagent-driven-development" / "SKILL.md", "## Model Selection"),
         ):
             text = path.read_text(encoding="utf-8")
-            for alias in aliases:
-                with self.subTest(path=path.relative_to(REPO), alias=alias):
-                    self.assertIn(f"`{alias}`", text)
+            with self.subTest(path=path.relative_to(REPO)):
+                self.assertIn(f"\n{heading}\n", text)
+                self.assertEqual(
+                    tier_cell.findall(_section(text, heading)), ["opus", "sonnet", "haiku"]
+                )
+        for path, required in (
+            (claude / "CLAUDE.md", ("never `fable`", "`dispatching-parallel-agents`, Model Tiers")),
+            (claude / "commands" / "j-plan.md", ("`model: opus`", "Model Tiers")),
+            (claude / "commands" / "j-execute-plan.md", ("run on `opus`", "none runs on `fable`")),
+        ):
+            text = _flat(path)
+            for phrase in required:
+                with self.subTest(path=path.relative_to(REPO), phrase=phrase):
+                    self.assertIn(phrase, text)
 
     def test_side_effect_commands_nothing_invokes_are_user_only(self):
         """Exactly the commands that nothing invokes and that only make sense when the owner types
